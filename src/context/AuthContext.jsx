@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { setGeminiKey, setGroqKey, setCerebrasKey, setClaudeKey, setClaudeModel, setProvider } from '../lib/ai'
+import { setGeminiKey, setGroqKey, setCerebrasKey, setClaudeKey, setClaudeModel, setOpenAIKey, setOpenAIModel, setProvider } from '../lib/ai'
 import { setCurrentUser } from '../lib/store'
 
 const AuthContext = createContext(null)
@@ -17,6 +17,10 @@ function syncKeys(user) {
   if (a) setClaudeKey(a)
   const am = user?.user_metadata?.claude_model
   if (am) setClaudeModel(am)
+  const o = user?.user_metadata?.openai_key
+  if (o) setOpenAIKey(o)
+  const om = user?.user_metadata?.openai_model
+  if (om) setOpenAIModel(om)
   const p = user?.user_metadata?.ai_provider
   if (p) setProvider(p)
 }
@@ -55,6 +59,8 @@ export function AuthProvider({ children }) {
     updateCerebrasKey: (cerebras_key) => supabase.auth.updateUser({ data: { cerebras_key } }),
     updateClaudeKey: (claude_key) => supabase.auth.updateUser({ data: { claude_key } }),
     updateClaudeModel: (claude_model) => supabase.auth.updateUser({ data: { claude_model } }),
+    updateOpenAIKey: (openai_key) => supabase.auth.updateUser({ data: { openai_key } }),
+    updateOpenAIModel: (openai_model) => supabase.auth.updateUser({ data: { openai_model } }),
     updateAiProvider: (ai_provider) => supabase.auth.updateUser({ data: { ai_provider } }),
     signOut: () => supabase.auth.signOut(),
   }

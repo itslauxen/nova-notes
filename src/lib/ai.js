@@ -1,6 +1,6 @@
 // Geração de texto e transcrição de voz.
 // Provedores (chave do próprio usuário, chamada direto do navegador):
-// Groq, Cerebras, Gemini e Claude (SDK oficial da Anthropic).
+// Groq, Cerebras, Gemini, OpenAI e Claude (SDK oficial da Anthropic).
 // Ordem para texto: o provedor escolhido primeiro, depois os outros que têm
 // chave, e por último o proxy serverless /api/generate.
 // Transcrição: Groq Whisper (chave do usuário) ou proxy /api/transcribe.
@@ -23,12 +23,22 @@ export const CLAUDE_MODELS = [
   { id: 'claude-fable-5-1', label: 'Claude Fable 5.1' },
 ]
 
+// modelos da OpenAI oferecidos em Configurações (o primeiro é o padrão)
+export const OPENAI_MODELS = [
+  { id: 'gpt-6-astra', label: 'GPT-6 Astra' },
+  { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
+  { id: 'gpt-6-sol', label: 'GPT-6 Sol' },
+  { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
+]
+
 const GEMINI_STORAGE = 'nova-gemini-key'
 const GROQ_STORAGE = 'nova-groq-key'
 const CEREBRAS_STORAGE = 'nova-cerebras-key'
 const CLAUDE_STORAGE = 'nova-claude-key'
 const CLAUDE_MODEL_STORAGE = 'nova-claude-model'
-const PROVIDER_STORAGE = 'nova-ai-provider' // 'groq' | 'cerebras' | 'gemini' | 'claude'
+const OPENAI_STORAGE = 'nova-openai-key'
+const OPENAI_MODEL_STORAGE = 'nova-openai-model'
+const PROVIDER_STORAGE = 'nova-ai-provider' // 'groq' | 'cerebras' | 'gemini' | 'claude' | 'openai'
 
 // instrução fixa: sem preâmbulos, só o conteúdo pedido, em Markdown bem formatado
 const SYSTEM =
@@ -78,6 +88,22 @@ export function setClaudeModel(m) {
   try { localStorage.setItem(CLAUDE_MODEL_STORAGE, m) } catch {}
 }
 
+export function getOpenAIKey() {
+  try { return localStorage.getItem(OPENAI_STORAGE) || '' } catch { return '' }
+}
+export function setOpenAIKey(k) {
+  try { k ? localStorage.setItem(OPENAI_STORAGE, k) : localStorage.removeItem(OPENAI_STORAGE) } catch {}
+}
+export function getOpenAIModel() {
+  try {
+    const m = localStorage.getItem(OPENAI_MODEL_STORAGE)
+    return OPENAI_MODELS.some((x) => x.id === m) ? m : OPENAI_MODELS[0].id
+  } catch { return OPENAI_MODELS[0].id }
+}
+export function setOpenAIModel(m) {
+  try { localStorage.setItem(OPENAI_MODEL_STORAGE, m) } catch {}
+}
+
 // provedor preferido escolhido pelo usuário (padrão: groq)
 export function getProvider() {
   try { return localStorage.getItem(PROVIDER_STORAGE) || 'groq' } catch { return 'groq' }
@@ -125,6 +151,37 @@ const groqText = (prompt, key) =>
   openaiStyleText('https://api.groq.com/openai/v1/chat/completions', GROQ_MODEL, prompt, key, 'Groq')
 const cerebrasText = (prompt, key) =>
   openaiStyleText('https://api.cerebras.ai/v1/chat/completions', CEREBRAS_MODEL, prompt, key, 'Cerebras')
+
+/* ----------------- OpenAI ----------------- */
+// Os GPT-6 raciocinam antes de responder: o raciocínio conta em max_completion_tokens (por isso a
+// folga maior) e o gpt-6-astra não aceita temperature, então ela fica de fora.
+async function openaiText(prompt, key) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: getOpenAIModel(),
+      max_completion_tokens: CLAUDE_MAX_TOKENS,
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: prompt },
+      ],
+    }),
+  })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const err = new Error(r.status === 429 ? QUOTA_MSG : data?.error?.message || 'Erro na API da OpenAI.')
+    err.status = r.status
+    throw err
+  }
+  const choice = data.choices?.[0]
+  if (choice?.message?.refusal) {
+    const err = new Error('A OpenAI recusou esse pedido.')
+    err.status = 400
+    throw err
+  }
+  return (choice?.message?.content || '').trim()
+}
 
 /* ----------------- Gemini ----------------- */
 async function geminiText(prompt, key) {
@@ -189,17 +246,19 @@ async function claudeText(prompt, key) {
 
 /* ----------------- cadeia de provedores ----------------- */
 const keyFor = (p) =>
-  p === 'groq' ? getGroqKey() : p === 'cerebras' ? getCerebrasKey() : p === 'claude' ? getClaudeKey() : getGeminiKey()
+  p === 'groq' ? getGroqKey() : p === 'cerebras' ? getCerebrasKey() : p === 'claude' ? getClaudeKey()
+  : p === 'openai' ? getOpenAIKey() : getGeminiKey()
 const callProvider = (p, prompt, key) =>
   p === 'groq' ? groqText(prompt, key)
   : p === 'cerebras' ? cerebrasText(prompt, key)
   : p === 'claude' ? claudeText(prompt, key)
+  : p === 'openai' ? openaiText(prompt, key)
   : geminiText(prompt, key)
 
 // ordem: provedor escolhido primeiro, depois os outros como fallback
 function providerOrder() {
   const sel = getProvider()
-  const all = ['groq', 'cerebras', 'gemini', 'claude']
+  const all = ['groq', 'cerebras', 'gemini', 'claude', 'openai']
   return [sel, ...all.filter((p) => p !== sel)]
 }
 
@@ -232,11 +291,11 @@ async function proxyText(prompt, provider) {
       body: JSON.stringify({ prompt, provider }),
     })
   } catch {
-    throw new Error('Configure uma chave de IA (Groq, Cerebras, Gemini ou Claude) em Configurações.')
+    throw new Error('Configure uma chave de IA (Groq, Cerebras, Gemini, Claude ou OpenAI) em Configurações.')
   }
   const ct = res.headers.get('content-type') || ''
   if (!ct.includes('application/json')) {
-    throw new Error('Configure uma chave de IA (Groq, Cerebras, Gemini ou Claude) em Configurações.')
+    throw new Error('Configure uma chave de IA (Groq, Cerebras, Gemini, Claude ou OpenAI) em Configurações.')
   }
   const data = await res.json()
   if (!res.ok) {

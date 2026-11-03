@@ -9,3 +9,5 @@ vite.config.*.timestamp-*
 
 # artefatos da taste skill (screenshots de inspeção)
 .taste-skill/
+.vercel
+.env*

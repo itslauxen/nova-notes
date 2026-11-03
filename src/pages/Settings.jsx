@@ -7,14 +7,17 @@ import {
   getGeminiKey, setGeminiKey, getGroqKey, setGroqKey,
   getCerebrasKey, setCerebrasKey, getProvider, setProvider,
   getClaudeKey, setClaudeKey, getClaudeModel, setClaudeModel, CLAUDE_MODELS,
+  getOpenAIKey, setOpenAIKey, getOpenAIModel, setOpenAIModel, OPENAI_MODELS,
 } from '../lib/ai'
 import { LogOut, Check, ChevronDown, Bell, BellOff, Pipette } from 'lucide-react'
 import { pushStatus, enablePush, disablePush } from '../lib/push'
 import PageHeader from '../components/PageHeader'
+import ProviderLogo from '../components/ProviderLogo'
 import { toast } from '../lib/toast'
 
 const PROVIDERS = [
   { id: 'claude', label: 'Claude' },
+  { id: 'openai', label: 'OpenAI' },
   { id: 'groq', label: 'Groq' },
   { id: 'cerebras', label: 'Cerebras' },
   { id: 'gemini', label: 'Gemini' },
@@ -84,7 +87,7 @@ export default function Settings() {
   const {
     user, signOut, updateName,
     updateGeminiKey, updateGroqKey, updateCerebrasKey, updateAiProvider,
-    updateClaudeKey, updateClaudeModel,
+    updateClaudeKey, updateClaudeModel, updateOpenAIKey, updateOpenAIModel,
   } = useAuth()
   const [name, setName] = useState(user?.user_metadata?.name || '')
   const [nameStatus, setNameStatus] = useState('idle') // idle | saving | saved
@@ -99,6 +102,9 @@ export default function Settings() {
   const [claudeKey, setClaudeKeyState] = useState(getClaudeKey())
   const [claudeStatus, setClaudeStatus] = useState('idle')
   const [claudeModel, setClaudeModelState] = useState(getClaudeModel())
+  const [openaiKey, setOpenaiKeyState] = useState(getOpenAIKey())
+  const [openaiStatus, setOpenaiStatus] = useState('idle')
+  const [openaiModel, setOpenaiModelState] = useState(getOpenAIModel())
 
   const chooseProvider = async (p) => {
     setProviderState(p)
@@ -138,6 +144,20 @@ export default function Settings() {
     setTimeout(() => setClaudeStatus('idle'), 1500)
   }
 
+  const saveOpenaiKey = async () => {
+    const k = openaiKey.trim()
+    setOpenAIKey(k)
+    if (user) await updateOpenAIKey(k)
+    setOpenaiStatus('saved')
+    setTimeout(() => setOpenaiStatus('idle'), 1500)
+  }
+
+  const chooseOpenaiModel = async (m) => {
+    setOpenaiModelState(m)
+    setOpenAIModel(m)
+    if (user) await updateOpenAIModel(m)
+  }
+
   const chooseClaudeModel = async (m) => {
     setClaudeModelState(m)
     setClaudeModel(m)
@@ -154,7 +174,7 @@ export default function Settings() {
 
   // com login a chave vai pro user_metadata da conta; sem login fica só no navegador
   const savedWhere = user ? t('settings.savedAccount') : t('settings.savedLocal')
-  const allKeys = [groqKey, cereKey, gemKey, claudeKey]
+  const allKeys = [groqKey, cereKey, gemKey, claudeKey, openaiKey]
   const keysSet = allKeys.filter((k) => (k || '').trim()).length
   const customColor = !PRESET_COLORS.some((c) => c.value.toLowerCase() === settings.color.toLowerCase())
 
@@ -286,6 +306,7 @@ export default function Settings() {
               className={'chip' + (provider === p.id ? ' active' : '')}
               onClick={() => chooseProvider(p.id)}
             >
+              <ProviderLogo id={p.id} />
               {p.label}
             </button>
           ))}
@@ -310,6 +331,21 @@ export default function Settings() {
                   onChange={(e) => chooseClaudeModel(e.target.value)}
                 >
                   {CLAUDE_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>{m.label}</option>
+                  ))}
+                </select>
+              </div>
+              {keyRow(t('settings.openaiKey'), t('settings.openaiHint'), 'https://platform.openai.com/api-keys', 'platform.openai.com/api-keys', 'sk-…', openaiKey, setOpenaiKeyState, saveOpenaiKey, openaiStatus)}
+              <div className="settings-row">
+                <label htmlFor="settings-openai-model">{t('settings.openaiModel')}</label>
+                <span className="hint">{t('settings.openaiModelHint')}</span>
+                <select
+                  id="settings-openai-model"
+                  className="field settings-select"
+                  value={openaiModel}
+                  onChange={(e) => chooseOpenaiModel(e.target.value)}
+                >
+                  {OPENAI_MODELS.map((m) => (
                     <option key={m.id} value={m.id}>{m.label}</option>
                   ))}
                 </select>

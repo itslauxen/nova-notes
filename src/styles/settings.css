@@ -155,6 +155,17 @@
   opacity: 0;
   cursor: pointer;
 }
+/* logo do provedor de IA no chip (os monocromáticos usam a cor do texto) */
+.provider-logo {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+.provider-logo svg {
+  width: 1em;
+  height: 1em;
+}
+
 .chip-row {
   display: flex;
   gap: 10px;
