@@ -55,6 +55,16 @@ const pt = {
   'login.hasAccount': 'Já tem conta?',
   'login.signInLink': 'Entrar',
   'login.passwordHint': 'Mínimo de 6 caracteres.',
+  'login.forgot': 'Esqueci minha senha',
+  'login.forgotSub': 'Informe seu e-mail para receber o link de recuperação',
+  'login.sendLink': 'Enviar link',
+  'login.resetSent': 'Se houver uma conta com esse e-mail, o link chega em alguns minutos. Confira também o spam.',
+  'login.linkExpired': 'Esse link venceu ou já foi usado. Peça um novo.',
+  'login.resetSub': 'Crie uma nova senha',
+  'login.newPassword': 'Nova senha',
+  'login.savePassword': 'Salvar nova senha',
+  'login.passwordChanged': 'Senha alterada.',
+  'login.backToSignIn': 'Voltar para o login',
 
   // settings
   'settings.title': 'Configurações',
@@ -432,6 +442,16 @@ const en = {
   'login.hasAccount': 'Already have an account?',
   'login.signInLink': 'Sign in',
   'login.passwordHint': 'At least 6 characters.',
+  'login.forgot': 'Forgot my password',
+  'login.forgotSub': 'Enter your email to get a recovery link',
+  'login.sendLink': 'Send link',
+  'login.resetSent': 'If there is an account with that email, the link will arrive in a few minutes. Check your spam folder too.',
+  'login.linkExpired': 'This link has expired or was already used. Request a new one.',
+  'login.resetSub': 'Create a new password',
+  'login.newPassword': 'New password',
+  'login.savePassword': 'Save new password',
+  'login.passwordChanged': 'Password changed.',
+  'login.backToSignIn': 'Back to sign in',
 
   // settings
   'settings.title': 'Settings',

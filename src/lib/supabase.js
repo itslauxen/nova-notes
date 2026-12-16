@@ -7,6 +7,10 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VIT
 export const isSupabaseConfigured =
   !!url && !!key && !url.includes('SEU-PROJETO') && !/^sua-/.test(key)
 
+// link de e-mail vencido ou já usado: o Supabase volta com o erro no hash da URL
+// (lido antes do createClient, que consome o hash)
+export const authLinkExpired = /error_code=otp_expired/.test(window.location.hash)
+
 export const supabase = isSupabaseConfigured
   ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })
   : null

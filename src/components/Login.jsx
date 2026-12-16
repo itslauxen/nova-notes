@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useLang } from '../context/LanguageContext'
+import { authLinkExpired } from '../lib/supabase'
+import { toast } from '../lib/toast'
 import PinwheelIcon from './PinwheelIcon'
 import JarvisCore from './JarvisCore'
 import Starfield from './Starfield'
@@ -18,16 +20,22 @@ function useWide() {
   return wide
 }
 
+const SUB = { in: 'login.signInSub', up: 'login.signUpSub', forgot: 'login.forgotSub', reset: 'login.resetSub' }
+const SUBMIT = { in: 'login.signIn', up: 'login.signUp', forgot: 'login.sendLink', reset: 'login.savePassword' }
+
 export default function Login() {
-  const { signIn, signUp } = useAuth()
+  const { signIn, signUp, recovery, requestPasswordReset, updatePassword } = useAuth()
   const wide = useWide()
   const { t } = useLang()
-  const [mode, setMode] = useState('in') // 'in' | 'up'
+  const [formMode, setMode] = useState(authLinkExpired ? 'forgot' : 'in') // 'in' | 'up' | 'forgot'
+  const mode = recovery ? 'reset' : formMode // 'reset': veio do link do e-mail
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState(null)
+  const [msg, setMsg] = useState(authLinkExpired ? { type: 'err', text: t('login.linkExpired') } : null)
+
+  const goTo = (next) => { setMode(next); setMsg(null) }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -37,6 +45,14 @@ export default function Login() {
       if (mode === 'in') {
         const { error } = await signIn(email, password)
         if (error) throw error
+      } else if (mode === 'forgot') {
+        const { error } = await requestPasswordReset(email)
+        if (error) throw error
+        setMsg({ type: 'ok', text: t('login.resetSent') })
+      } else if (mode === 'reset') {
+        const { error } = await updatePassword(password)
+        if (error) throw error
+        toast(t('login.passwordChanged'), { type: 'info' })
       } else {
         const { data, error } = await signUp(email, password, name.trim())
         if (error) throw error
@@ -64,7 +80,7 @@ export default function Login() {
           <div className="auth-head">
             <PinwheelIcon className="auth-logo" size={32} />
             <h1 className="auth-title glitch" data-text="Nova notes">Nova notes</h1>
-            <p className="auth-sub">{mode === 'in' ? t('login.signInSub') : t('login.signUpSub')}</p>
+            <p className="auth-sub">{t(SUB[mode])}</p>
           </div>
 
           {mode === 'up' && (
@@ -73,36 +89,52 @@ export default function Login() {
               <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
           )}
-          <label className="auth-field">
-            <span>{t('login.email')}</span>
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-          </label>
-          <label className="auth-field">
-            <span>{t('login.password')}</span>
-            <input
-              type="password"
-              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              aria-describedby={mode === 'up' ? 'auth-pw-hint' : undefined}
-            />
-            {mode === 'up' && <small id="auth-pw-hint">{t('login.passwordHint')}</small>}
-          </label>
+          {mode !== 'reset' && (
+            <label className="auth-field">
+              <span>{t('login.email')}</span>
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            </label>
+          )}
+          {mode !== 'forgot' && (
+            <label className="auth-field">
+              <span>{t(mode === 'reset' ? 'login.newPassword' : 'login.password')}</span>
+              <input
+                type="password"
+                autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                aria-describedby={mode === 'in' ? undefined : 'auth-pw-hint'}
+              />
+              {mode !== 'in' && <small id="auth-pw-hint">{t('login.passwordHint')}</small>}
+            </label>
+          )}
+          {mode === 'in' && (
+            <button type="button" className="auth-toggle auth-forgot" onClick={() => goTo('forgot')}>
+              {t('login.forgot')}
+            </button>
+          )}
 
           {msg && <div className={'auth-msg ' + (msg.type === 'err' ? 'err' : 'ok')} role={msg.type === 'err' ? 'alert' : 'status'}>{msg.text}</div>}
 
           <button className="auth-submit" type="submit" disabled={busy}>
-            {busy ? '…' : mode === 'in' ? t('login.signIn') : t('login.signUp')}
+            {busy ? '…' : t(SUBMIT[mode])}
           </button>
 
-          <p className="auth-switch">
-            {mode === 'in' ? t('login.noAccount') : t('login.hasAccount')}{' '}
-            <button type="button" className="auth-toggle" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setMsg(null) }}>
-              {mode === 'in' ? t('login.signUpLink') : t('login.signInLink')}
-            </button>
-          </p>
+          {mode === 'forgot' && (
+            <p className="auth-switch">
+              <button type="button" className="auth-toggle" onClick={() => goTo('in')}>{t('login.backToSignIn')}</button>
+            </p>
+          )}
+          {(mode === 'in' || mode === 'up') && (
+            <p className="auth-switch">
+              {mode === 'in' ? t('login.noAccount') : t('login.hasAccount')}{' '}
+              <button type="button" className="auth-toggle" onClick={() => goTo(mode === 'in' ? 'up' : 'in')}>
+                {mode === 'in' ? t('login.signUpLink') : t('login.signInLink')}
+              </button>
+            </p>
+          )}
         </form>
       </div>
     </div>

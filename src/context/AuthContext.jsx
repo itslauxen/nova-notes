@@ -28,6 +28,8 @@ function syncKeys(user) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(isSupabaseConfigured)
+  // true quando a pessoa chegou pelo link do e-mail de recuperação e ainda não trocou a senha
+  const [recovery, setRecovery] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
@@ -37,7 +39,9 @@ export function AuthProvider({ children }) {
       syncKeys(data.session?.user)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      else if (event === 'USER_UPDATED' || event === 'SIGNED_OUT') setRecovery(false)
       setUser(session?.user ?? null)
       setCurrentUser(session?.user?.id)
       syncKeys(session?.user)
@@ -50,9 +54,13 @@ export function AuthProvider({ children }) {
     loading,
     // só exige login quando há Supabase configurado
     needsAuth: isSupabaseConfigured && !user,
+    recovery,
     signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
     signUp: (email, password, name) =>
       supabase.auth.signUp({ email, password, options: { data: { name } } }),
+    requestPasswordReset: (email) =>
+      supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/` }),
+    updatePassword: (password) => supabase.auth.updateUser({ password }),
     updateName: (name) => supabase.auth.updateUser({ data: { name } }),
     updateGeminiKey: (gemini_key) => supabase.auth.updateUser({ data: { gemini_key } }),
     updateGroqKey: (groq_key) => supabase.auth.updateUser({ data: { groq_key } }),

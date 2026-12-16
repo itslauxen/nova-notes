@@ -24,7 +24,7 @@ export default function App() {
   const [cmdk, setCmdk] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [pendingVoice, setPendingVoice] = useState(false)
-  const { loading: authLoading, needsAuth } = useAuth()
+  const { loading: authLoading, needsAuth, recovery } = useAuth()
   const { t } = useLang()
   const navigate = useNavigate()
   const location = useLocation()
@@ -186,7 +186,7 @@ export default function App() {
   }, [notes])
 
   if (isSupabaseConfigured && authLoading) return <Loader />
-  if (needsAuth) return <Login />
+  if (needsAuth || recovery) return <Login />
 
   return (
     <div className="app">

@@ -153,6 +153,11 @@
   text-underline-offset: 3px;
 }
 
+.auth-forgot {
+  align-self: flex-end;
+  margin-top: -8px;
+}
+
 /* celular e tablet: sem galáxia (só o starfield), form centralizado na altura */
 @media (max-width: 900px) {
   .auth {
