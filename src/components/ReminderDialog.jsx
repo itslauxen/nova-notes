@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Bell } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
+import Modal from './Modal'
 
 // valor inicial pro input datetime-local: agora + 1h, no fuso local
 function defaultFireAt() {
@@ -24,15 +24,12 @@ export default function ReminderDialog({ initial = {}, onSave, onCancel }) {
     else onSave({ kind, intervalHours: Math.max(0.5, Number(intervalHours) || 1) })
   }
 
-  // Enter confirma (de qualquer lugar), Esc cancela
+  // Enter confirma (num botão focado, vale o clique dele); o Esc é do Modal
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      if (e.key === 'Enter' && !['TEXTAREA', 'BUTTON'].includes(e.target.tagName)) {
         e.preventDefault()
         save()
-      } else if (e.key === 'Escape') {
-        e.preventDefault()
-        onCancel()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -50,58 +47,55 @@ export default function ReminderDialog({ initial = {}, onSave, onCancel }) {
     </button>
   )
 
-  return createPortal(
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">
-          <Bell size={17} style={{ verticalAlign: 'middle', color: 'var(--accent)' }} /> {t('reminder.when')}
-        </div>
-
-        <div className="rem-tabs">
-          {tab('once', t('reminder.once'))}
-          {tab('daily', t('reminder.daily'))}
-          {tab('interval', t('reminder.interval'))}
-        </div>
-
-        <div className="rem-body">
-          {kind === 'once' && (
-            <label className="rem-field">
-              <span>{t('reminder.dateTime')}</span>
-              <input
-                type="datetime-local"
-                className="field"
-                value={fireAt}
-                onChange={(e) => setFireAt(e.target.value)}
-              />
-            </label>
-          )}
-          {kind === 'daily' && (
-            <label className="rem-field">
-              <span>{t('reminder.timeDaily')}</span>
-              <input type="time" className="field" value={time} onChange={(e) => setTime(e.target.value)} />
-            </label>
-          )}
-          {kind === 'interval' && (
-            <label className="rem-field">
-              <span>{t('reminder.everyHours')}</span>
-              <input
-                type="number"
-                className="field"
-                min="0.5"
-                step="0.5"
-                value={intervalHours}
-                onChange={(e) => setIntervalHours(e.target.value)}
-              />
-            </label>
-          )}
-        </div>
-
-        <div className="modal-actions">
-          <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
-          <button className="btn-primary" onClick={save}>{t('common.save')}</button>
-        </div>
+  return (
+    <Modal onClose={onCancel} label={t('reminder.when')}>
+      <div className="modal-title">
+        <Bell size={17} style={{ verticalAlign: 'middle', color: 'var(--accent)' }} /> {t('reminder.when')}
       </div>
-    </div>,
-    document.body,
+
+      <div className="rem-tabs">
+        {tab('once', t('reminder.once'))}
+        {tab('daily', t('reminder.daily'))}
+        {tab('interval', t('reminder.interval'))}
+      </div>
+
+      <div className="rem-body">
+        {kind === 'once' && (
+          <label className="rem-field">
+            <span>{t('reminder.dateTime')}</span>
+            <input
+              type="datetime-local"
+              className="field"
+              value={fireAt}
+              onChange={(e) => setFireAt(e.target.value)}
+            />
+          </label>
+        )}
+        {kind === 'daily' && (
+          <label className="rem-field">
+            <span>{t('reminder.timeDaily')}</span>
+            <input type="time" className="field" value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+        )}
+        {kind === 'interval' && (
+          <label className="rem-field">
+            <span>{t('reminder.everyHours')}</span>
+            <input
+              type="number"
+              className="field"
+              min="0.5"
+              step="0.5"
+              value={intervalHours}
+              onChange={(e) => setIntervalHours(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+
+      <div className="modal-actions">
+        <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className="btn-primary" onClick={save}>{t('common.save')}</button>
+      </div>
+    </Modal>
   )
 }

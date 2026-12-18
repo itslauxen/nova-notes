@@ -1,51 +1,13 @@
-/* ---------- goals ---------- */
-.goals-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
-}
-.goal-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.goal-card.clickable {
-  cursor: pointer;
-}
-.goal-card.clickable:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-.goal-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: flex-start;
-}
-.goal-title {
-  font-weight: 600;
-  font-size: 16px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.goal-actions {
-  position: relative;
-  display: flex;
-  gap: 2px;
-}
-
 /* menu de ⋮ */
 .menu-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 219;
 }
 .card-menu {
-  position: absolute;
-  top: 38px;
-  right: 0;
-  z-index: 41;
+  position: fixed;
+  z-index: 220; /* acima do drawer (210), abaixo dos modais (250) */
+  outline: none;
   min-width: 190px;
   background: var(--float-bg);
   border-radius: 12px;
@@ -109,41 +71,54 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-/* slider de progresso no header da nota */
-.head-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: 14px;
-  min-width: 180px;
-}
-.head-progress .range {
-  width: 130px;
-}
-.head-progress-val {
-  font-size: 13px;
+/* X no lugar do botão que abriu (Menu closeX) */
+.menu-x {
+  position: fixed;
+  z-index: 222; /* acima do painel e da pele do morph */
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
-.goal-meta {
-  font-size: 12px;
-  color: var(--text-faint);
-}
-.progress {
-  height: 8px;
+.menu-x:hover {
+  color: var(--text);
   background: var(--surface-hover);
-  border-radius: 99px;
-  overflow: hidden;
 }
-.progress > span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
-  transition: width 0.4s ease;
+.menu-x svg {
+  animation: menu-x-in 0.3s var(--ease-out) both;
 }
-.range {
-  width: 100%;
-  accent-color: var(--accent);
+.menu-x.leaving {
+  pointer-events: none;
+  background: none;
 }
-
+.menu-x.leaving svg {
+  animation: menu-x-out 0.13s var(--ease-in) both;
+}
+/* a primeira linha recua para dar lugar a ele */
+.has-x .menu-fontsize {
+  min-height: 32px;
+  padding-block: 0;
+  padding-right: 42px; /* fixo: mudar a largura aqui tiraria o menu do lugar */
+}
+@keyframes menu-x-in {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.6;
+  }
+}
+@keyframes menu-x-out {
+  to {
+    opacity: 0;
+    rotate: -45deg;
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-x svg {
+    animation: none;
+  }
+}

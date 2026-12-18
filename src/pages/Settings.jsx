@@ -9,9 +9,12 @@ import {
   getClaudeKey, setClaudeKey, getClaudeModel, setClaudeModel, CLAUDE_MODELS,
   getOpenAIKey, setOpenAIKey, getOpenAIModel, setOpenAIModel, OPENAI_MODELS,
 } from '../lib/ai'
-import { LogOut, Check, ChevronDown, Bell, BellOff, Pipette } from 'lucide-react'
+import { LogOut, Check, Bell, BellOff, Pipette } from 'lucide-react'
+import { FRAME_IDS } from '../lib/frames'
 import { pushStatus, enablePush, disablePush } from '../lib/push'
 import PageHeader from '../components/PageHeader'
+import { FramePreview } from '../components/Decor'
+import CalendarConnect from '../components/CalendarConnect'
 import ProviderLogo from '../components/ProviderLogo'
 import { toast } from '../lib/toast'
 
@@ -82,7 +85,8 @@ function PushSettings() {
 }
 
 export default function Settings() {
-  const { settings, setColor, setFont } = useTheme()
+  const { settings, setColor, setFont, setFrame, setStars } = useTheme()
+  const [tab, setTab] = useState('general') // general | personal
   const { t, lang, setLang, langs } = useLang()
   const {
     user, signOut, updateName,
@@ -91,7 +95,6 @@ export default function Settings() {
   } = useAuth()
   const [name, setName] = useState(user?.user_metadata?.name || '')
   const [nameStatus, setNameStatus] = useState('idle') // idle | saving | saved
-  const [keysOpen, setKeysOpen] = useState(false)
   const [provider, setProviderState] = useState(getProvider())
   const [gemKey, setGemKey] = useState(getGeminiKey())
   const [gemStatus, setGemStatus] = useState('idle')
@@ -174,8 +177,7 @@ export default function Settings() {
 
   // com login a chave vai pro user_metadata da conta; sem login fica só no navegador
   const savedWhere = user ? t('settings.savedAccount') : t('settings.savedLocal')
-  const allKeys = [groqKey, cereKey, gemKey, claudeKey, openaiKey]
-  const keysSet = allKeys.filter((k) => (k || '').trim()).length
+  const keys = { claude: claudeKey, openai: openaiKey, groq: groqKey, cerebras: cereKey, gemini: gemKey }
   const customColor = !PRESET_COLORS.some((c) => c.value.toLowerCase() === settings.color.toLowerCase())
 
   const keyRow = (label, hint, href, linkText, placeholder, value, onChange, onSave, status) => (
@@ -204,159 +206,223 @@ export default function Settings() {
 
   return (
     <div className="panel settings">
-      <PageHeader title={t('settings.title')} sub={user && <>{t('settings.connectedAs')} <strong>{user.email}</strong></>} />
-
-      {user && (
-        <Section title={t('settings.account')}>
-          <div className="settings-row">
-            <label htmlFor="settings-name">{t('settings.yourName')}</label>
-            <div className="settings-inline">
-              <input
-                id="settings-name"
-                className="field"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={saveName}
-                onKeyDown={(e) => e.key === 'Enter' && saveName()}
-              />
-              <button className="btn-primary" onClick={saveName} disabled={nameStatus === 'saving'}>
-                {nameStatus === 'saved' ? <Check size={15} /> : t('common.save')}
-              </button>
-            </div>
-          </div>
-          <div className="chip-row">
-            <button className="chip" onClick={() => signOut()}>
-              <LogOut size={14} style={{ verticalAlign: 'middle' }} /> {t('settings.signOut')}
-            </button>
-          </div>
-        </Section>
-      )}
-
-      <Section title={t('settings.appearance')} desc={t('settings.appearanceHint')}>
-        <div className="settings-row">
-          <label>{t('settings.themeColor')}</label>
-          <div className="swatches">
-            {PRESET_COLORS.map((c) => (
-              <button
-                key={c.value}
-                className={'swatch' + (settings.color.toLowerCase() === c.value.toLowerCase() ? ' active' : '')}
-                style={{ background: c.value }}
-                title={c.label}
-                aria-label={c.label}
-                aria-pressed={settings.color.toLowerCase() === c.value.toLowerCase()}
-                onClick={() => setColor(c.value)}
-              />
-            ))}
-            {/* cor livre: mostra a cor atual quando ela não é um preset */}
-            <label
-              className={'swatch swatch-custom' + (customColor ? ' active' : '')}
-              title={t('settings.customColor')}
-              style={customColor ? { background: settings.color } : undefined}
-            >
-              {!customColor && <Pipette size={16} />}
-              <input
-                type="color"
-                aria-label={t('settings.customColor')}
-                value={settings.color}
-                onChange={(e) => setColor(e.target.value)}
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="settings-row">
-          <label>{t('settings.typography')}</label>
-          <div className="chip-row">
-            {FONTS.map((f) => (
-              <button
-                key={f.id}
-                className={'chip' + (settings.font === f.id ? ' active' : '')}
-                style={{ fontFamily: f.stack }}
-                onClick={() => setFont(f.id)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-      </Section>
-
-      <Section title={t('settings.language')}>
-        <div className="chip-row">
-          {langs.map((l) => (
-            <button
-              key={l.id}
-              className={'chip' + (lang === l.id ? ' active' : '')}
-              onClick={() => setLang(l.id)}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <PushSettings />
-
-      <Section title={t('settings.aiModel')} desc={t('settings.aiModelHint')}>
-        <div className="chip-row">
-          {PROVIDERS.map((p) => (
-            <button
-              key={p.id}
-              className={'chip' + (provider === p.id ? ' active' : '')}
-              onClick={() => chooseProvider(p.id)}
-            >
-              <ProviderLogo id={p.id} />
-              {p.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="ai-keys">
-          <button className="ai-keys-toggle" onClick={() => setKeysOpen((o) => !o)} aria-expanded={keysOpen}>
-            {t('settings.apiKeys')}
-            <span className="ai-keys-count">{t('settings.keysCount', { n: keysSet, total: allKeys.length })}</span>
-            <ChevronDown size={16} className={'ai-keys-arrow' + (keysOpen ? ' open' : '')} />
+      <PageHeader title={t('settings.title')} sub={user && <>{t('settings.connectedAs')} <strong>{user.email}</strong></>}>
+        {user && (
+          <button className="btn-ghost" onClick={() => signOut()}>
+            <LogOut size={14} /> {t('settings.signOut')}
           </button>
-          <div className={'ai-keys-content' + (keysOpen ? ' open' : '')}>
-            <div className="ai-keys-inner">
-              {keyRow(t('settings.claudeKey'), t('settings.claudeHint'), 'https://platform.claude.com', 'platform.claude.com', 'sk-ant-…', claudeKey, setClaudeKeyState, saveClaudeKey, claudeStatus)}
+        )}
+      </PageHeader>
+
+      <div className="chip-row settings-tabs" role="tablist" aria-label={t('settings.tabs')}>
+        {[['general', t('settings.tabGeneral')], ['personal', t('settings.tabPersonal')]].map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls="settings-panel"
+            className={'chip' + (tab === id ? ' active' : '')}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div id="settings-panel" role="tabpanel">
+        {tab === 'personal' && (
+          <>
+            <Section title={t('settings.appearance')} desc={t('settings.appearanceHint')}>
               <div className="settings-row">
-                <label htmlFor="settings-claude-model">{t('settings.claudeModel')}</label>
-                <span className="hint">{t('settings.claudeModelHint')}</span>
-                <select
-                  id="settings-claude-model"
-                  className="field settings-select"
-                  value={claudeModel}
-                  onChange={(e) => chooseClaudeModel(e.target.value)}
-                >
-                  {CLAUDE_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>{m.label}</option>
+                <label>{t('settings.themeColor')}</label>
+                <div className="swatches">
+                  {PRESET_COLORS.map((c) => (
+                    <button
+                      key={c.value}
+                      className={'swatch' + (settings.color.toLowerCase() === c.value.toLowerCase() ? ' active' : '')}
+                      style={{ background: c.value }}
+                      title={c.label}
+                      aria-label={c.label}
+                      aria-pressed={settings.color.toLowerCase() === c.value.toLowerCase()}
+                      onClick={() => setColor(c.value)}
+                    />
                   ))}
-                </select>
+                  {/* cor livre: mostra a cor atual quando ela não é um preset */}
+                  <label
+                    className={'swatch swatch-custom' + (customColor ? ' active' : '')}
+                    title={t('settings.customColor')}
+                    style={customColor ? { background: settings.color } : undefined}
+                  >
+                    {!customColor && <Pipette size={16} />}
+                    <input
+                      type="color"
+                      aria-label={t('settings.customColor')}
+                      value={settings.color}
+                      onChange={(e) => setColor(e.target.value)}
+                    />
+                  </label>
+                </div>
               </div>
-              {keyRow(t('settings.openaiKey'), t('settings.openaiHint'), 'https://platform.openai.com/api-keys', 'platform.openai.com/api-keys', 'sk-…', openaiKey, setOpenaiKeyState, saveOpenaiKey, openaiStatus)}
+
               <div className="settings-row">
-                <label htmlFor="settings-openai-model">{t('settings.openaiModel')}</label>
-                <span className="hint">{t('settings.openaiModelHint')}</span>
-                <select
-                  id="settings-openai-model"
-                  className="field settings-select"
-                  value={openaiModel}
-                  onChange={(e) => chooseOpenaiModel(e.target.value)}
-                >
-                  {OPENAI_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>{m.label}</option>
+                <label>{t('settings.typography')}</label>
+                <div className="chip-row">
+                  {FONTS.map((f) => (
+                    <button
+                      key={f.id}
+                      className={'chip' + (settings.font === f.id ? ' active' : '')}
+                      style={{ fontFamily: f.stack }}
+                      onClick={() => setFont(f.id)}
+                    >
+                      {f.label}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-              {keyRow(t('settings.groqKey'), t('settings.groqHint'), 'https://console.groq.com/keys', 'console.groq.com/keys', 'gsk_…', groqKey, setGroqKeyState, saveGroqKey, groqStatus)}
-              {keyRow(t('settings.cerebrasKey'), t('settings.cerebrasHint'), 'https://cloud.cerebras.ai', 'cloud.cerebras.ai', 'csk-…', cereKey, setCereKey, saveCereKey, cereStatus)}
-              {keyRow(t('settings.geminiKey'), t('settings.geminiHint'), 'https://aistudio.google.com/apikey', 'aistudio.google.com/apikey', 'AIza…', gemKey, setGemKey, saveGemKey, gemStatus)}
-            </div>
-          </div>
-        </div>
-      </Section>
+
+            </Section>
+
+            <Section title={t('settings.frame')} desc={t('settings.frameHint')}>
+              <div className="frame-grid">
+                {FRAME_IDS.map((id) => (
+                  <button
+                    key={id}
+                    className={'frame-option' + (settings.frame === id ? ' active' : '')}
+                    aria-pressed={settings.frame === id}
+                    onClick={() => setFrame(id)}
+                  >
+                    <FramePreview id={id} />
+                    {t(`frame.${id}`)}
+                  </button>
+                ))}
+              </div>
+            </Section>
+
+            <Section title={t('settings.stars')}>
+              <div className="chip-row">
+                {[true, false].map((on) => (
+                  <button
+                    key={String(on)}
+                    className={'chip' + (settings.stars === on ? ' active' : '')}
+                    aria-pressed={settings.stars === on}
+                    onClick={() => setStars(on)}
+                  >
+                    {on ? t('settings.show') : t('settings.hide')}
+                  </button>
+                ))}
+              </div>
+            </Section>
+          </>
+        )}
+
+        {tab === 'general' && (
+          <>
+            {user && (
+              <Section title={t('settings.account')}>
+                <div className="settings-row">
+                  <label htmlFor="settings-name">{t('settings.yourName')}</label>
+                  <div className="settings-inline">
+                    <input
+                      id="settings-name"
+                      className="field"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      onBlur={saveName}
+                      onKeyDown={(e) => e.key === 'Enter' && saveName()}
+                    />
+                    <button className="btn-primary" onClick={saveName} disabled={nameStatus === 'saving'}>
+                      {nameStatus === 'saved' ? <Check size={15} /> : t('common.save')}
+                    </button>
+                  </div>
+                </div>
+              </Section>
+            )}
+
+            <Section title={t('settings.language')}>
+              <div className="chip-row">
+                {langs.map((l) => (
+                  <button
+                    key={l.id}
+                    className={'chip' + (lang === l.id ? ' active' : '')}
+                    onClick={() => setLang(l.id)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </Section>
+
+            <PushSettings />
+            <Section title={t('calendar.google')} desc={t('calendar.hint')}><CalendarConnect /></Section>
+
+            <Section title={t('settings.aiModel')} desc={t('settings.aiModelHint')}>
+              {/* o modelo escolhido é também a aba: só os campos dele aparecem */}
+              <div className="chip-row" role="tablist" aria-label={t('settings.aiModel')}>
+                {PROVIDERS.map((p) => (
+                  <button
+                    key={p.id}
+                    role="tab"
+                    aria-selected={provider === p.id}
+                    aria-controls="ai-provider-panel"
+                    className={'chip' + (provider === p.id ? ' active' : '')}
+                    onClick={() => chooseProvider(p.id)}
+                  >
+                    <ProviderLogo id={p.id} />
+                    {p.label}
+                    {keys[p.id]?.trim() && <span className="key-dot" role="img" aria-label={t('settings.keySet')} title={t('settings.keySet')} />}
+                  </button>
+                ))}
+              </div>
+
+              {claudeKey.trim() && <p className="hint ai-claude-note">{t('settings.claudeAgentHint')}</p>}
+
+              <div key={provider} id="ai-provider-panel" role="tabpanel" className="ai-provider-panel fade-in">
+                {provider === 'claude' && (
+                  <>
+                    {keyRow(t('settings.claudeKey'), t('settings.claudeHint'), 'https://platform.claude.com', 'platform.claude.com', 'sk-ant-…', claudeKey, setClaudeKeyState, saveClaudeKey, claudeStatus)}
+                    <div className="settings-row">
+                      <label htmlFor="settings-claude-model">{t('settings.claudeModel')}</label>
+                      <span className="hint">{t('settings.claudeModelHint')}</span>
+                      <select
+                        id="settings-claude-model"
+                        className="field settings-select"
+                        value={claudeModel}
+                        onChange={(e) => chooseClaudeModel(e.target.value)}
+                      >
+                        {CLAUDE_MODELS.map((m) => (
+                          <option key={m.id} value={m.id}>{m.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
+                {provider === 'openai' && (
+                  <>
+                    {keyRow(t('settings.openaiKey'), t('settings.openaiHint'), 'https://platform.openai.com/api-keys', 'platform.openai.com/api-keys', 'sk-…', openaiKey, setOpenaiKeyState, saveOpenaiKey, openaiStatus)}
+                    <div className="settings-row">
+                      <label htmlFor="settings-openai-model">{t('settings.openaiModel')}</label>
+                      <span className="hint">{t('settings.openaiModelHint')}</span>
+                      <select
+                        id="settings-openai-model"
+                        className="field settings-select"
+                        value={openaiModel}
+                        onChange={(e) => chooseOpenaiModel(e.target.value)}
+                      >
+                        {OPENAI_MODELS.map((m) => (
+                          <option key={m.id} value={m.id}>{m.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
+                {provider === 'groq' && keyRow(t('settings.groqKey'), t('settings.groqHint'), 'https://console.groq.com/keys', 'console.groq.com/keys', 'gsk_…', groqKey, setGroqKeyState, saveGroqKey, groqStatus)}
+                {provider === 'cerebras' && keyRow(t('settings.cerebrasKey'), t('settings.cerebrasHint'), 'https://cloud.cerebras.ai', 'cloud.cerebras.ai', 'csk-…', cereKey, setCereKey, saveCereKey, cereStatus)}
+                {provider === 'gemini' && keyRow(t('settings.geminiKey'), t('settings.geminiHint'), 'https://aistudio.google.com/apikey', 'aistudio.google.com/apikey', 'AIza…', gemKey, setGemKey, saveGemKey, gemStatus)}
+              </div>
+            </Section>
+          </>
+        )}
+      </div>
     </div>
   )
 }

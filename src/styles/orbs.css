@@ -1,0 +1,83 @@
+/* círculo com emoji dos hábitos e agentes, da mesma família dos que orbitam na Home */
+.orb {
+  --orb: 46px;
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 50%;
+  font-size: calc(var(--orb) * 0.44);
+  line-height: 1;
+  background: radial-gradient(
+    circle at 50% 115%,
+    color-mix(in srgb, var(--accent) 26%, transparent),
+    color-mix(in srgb, var(--text) 5%, transparent) 70%
+  );
+  transition:
+    background 0.3s ease,
+    box-shadow 0.35s ease,
+    transform 0.3s var(--ease-back);
+}
+.orb.big {
+  --orb: 76px;
+}
+button.orb:not(:disabled):hover {
+  transform: scale(1.05);
+}
+button.orb:focus-visible,
+.orb-btn:focus-visible .orb {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* marcar um hábito: apagado quando falta, aceso quando feito */
+.orb-btn {
+  outline: none;
+}
+.orb-btn .orb {
+  filter: saturate(0.55);
+}
+.orb-btn:hover .orb {
+  transform: translateY(-2px);
+  filter: none;
+}
+.orb-btn:active .orb {
+  transform: scale(0.92);
+}
+.orb-btn.on .orb {
+  filter: none;
+  background: radial-gradient(
+    circle at 50% 115%,
+    color-mix(in srgb, var(--accent) 85%, transparent),
+    color-mix(in srgb, var(--accent) 20%, transparent) 78%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 6px 22px -6px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.orb-check {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--float-bg);
+  transform: scale(0);
+  transition: transform 0.3s var(--ease-back);
+}
+[aria-pressed="true"] .orb-check {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb,
+  .orb-check {
+    transition: none;
+  }
+}

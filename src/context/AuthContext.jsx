@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { setGeminiKey, setGroqKey, setCerebrasKey, setClaudeKey, setClaudeModel, setOpenAIKey, setOpenAIModel, setProvider } from '../lib/ai'
 import { setCurrentUser } from '../lib/store'
+import { getCalendars, setCalendars } from '../lib/calendar'
 
 const AuthContext = createContext(null)
 
@@ -23,6 +24,8 @@ function syncKeys(user) {
   if (om) setOpenAIModel(om)
   const p = user?.user_metadata?.ai_provider
   if (p) setProvider(p)
+  const cal = user?.user_metadata?.calendars
+  if (cal && JSON.stringify(cal) !== JSON.stringify(getCalendars())) setCalendars(cal)
 }
 
 export function AuthProvider({ children }) {
@@ -70,6 +73,7 @@ export function AuthProvider({ children }) {
     updateOpenAIKey: (openai_key) => supabase.auth.updateUser({ data: { openai_key } }),
     updateOpenAIModel: (openai_model) => supabase.auth.updateUser({ data: { openai_model } }),
     updateAiProvider: (ai_provider) => supabase.auth.updateUser({ data: { ai_provider } }),
+    updateCalendars: (calendars) => supabase.auth.updateUser({ data: { calendars } }),
     signOut: () => supabase.auth.signOut(),
   }
 

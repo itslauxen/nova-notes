@@ -32,7 +32,7 @@ const WIDTH = 168
 
 const SLOT = 15 // espaçamento base entre colunas
 
-function Corner({ pos }) {
+export function Corner({ pos }) {
   const cols = useMemo(() => {
     const n = Math.floor(WIDTH / SLOT) + 1
     // grade com bastante jitter: gera sobreposições e alguns espaços em branco

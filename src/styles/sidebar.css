@@ -13,6 +13,20 @@
   justify-content: center;
   color: var(--accent);
   background: transparent;
+  transition:
+    translate 0.3s var(--ease-out),
+    opacity 0.2s ease,
+    background 0.2s ease;
+}
+/* por cima do texto rolado: um fundo leve, para o ícone não se misturar */
+.burger.over {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.burger.away:not(:focus-visible) {
+  translate: 0 calc(-100% - 20px);
+  opacity: 0;
 }
 /* glow neon só no ícone, apenas no modo escuro (no claro fica feio) */
 :root[data-mode="dark"] .burger svg {
@@ -24,23 +38,83 @@
 
 /* ---------- sidebar ---------- */
 .sidebar {
-  /* cor principal em baixa opacidade (~0.2) sobre o fundo */
-  background-color: color-mix(in srgb, var(--accent) 5%, transparent);
-  /* pontilhado fino e denso, estilo HUD/terminal futurista */
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--accent) 15%, transparent) 0.7px,
-    transparent 0.9px
-  );
-  background-size: 7px 7px;
+  --nav-h: 28px;
+  --nav-font: Inter, system-ui, sans-serif;
+  position: relative; /* no celular o responsive troca por fixed */
+  isolation: isolate;
+  /* duas luzes da cor do tema, já nascem desfocadas (sem custo de filtro) */
+  background-color: color-mix(in srgb, var(--text) 2%, transparent);
+  background-image:
+    radial-gradient(150% 46% at 0% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 72%),
+    radial-gradient(130% 42% at 100% 100%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
   display: flex;
   flex-direction: column;
   padding: 16px 12px;
-  gap: 2px;
+  min-height: 0;
+}
+/* pontilhado holográfico, quase apagado, some longe do canto da luz */
+.sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(color-mix(in srgb, var(--accent) 15%, transparent) 0.7px, transparent 0.9px) 0 0 / 7px 7px;
+  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(140% 70% at 0% 0%, #000, transparent);
+  mask-image: radial-gradient(140% 70% at 0% 0%, #000, transparent);
+}
+/* busca e páginas do app ficam fixas; só diário e notas rolam */
+.sidebar-fixed {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* só a lista rola: marca em cima e perfil embaixo ficam fixos.
+   Fade na borda que ainda tem item escondido (data-top / data-bottom) */
+.sidebar-scroll {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  transition: --fade-top 0.2s, --fade-bottom 0.2s;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* a barra ocupa o respiro da direita, sem estreitar os itens */
+  margin-right: -10px;
+  padding-right: 10px;
+  scrollbar-width: none;
+}
+.sidebar-scroll[data-top] {
+  --fade-top: 28px;
+}
+.sidebar-scroll[data-bottom] {
+  --fade-bottom: 44px;
+}
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+.sidebar-scroll > * {
+  flex-shrink: 0;
 }
 .brand {
   display: flex;
@@ -59,24 +133,11 @@
   font-size: 16px;
   letter-spacing: 0.2px;
 }
-/* configurações: botão de ícone "clear" no canto superior direito da sidebar */
-.sidebar-settings {
-  margin-left: auto;
-  color: var(--text-dim);
-  text-decoration: none;
-}
-.sidebar-settings:hover {
-  text-decoration: none;
-}
-.sidebar-settings.active {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-}
 .nav-section {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-dim);
-  padding: 20px 11px 6px;
+  font-family: var(--nav-font);
+  font-size: 12px;
+  color: var(--text-faint);
+  padding: 18px 9px 6px;
 }
 /* "Notas" + botão de nova nota (clear) na ponta direita da linha */
 .nav-section-row {
@@ -96,13 +157,16 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 11px;
-  border-radius: 9px;
+  gap: 9px;
+  height: var(--nav-h, 28px);
+  padding: 0 5px 0 calc(9px + var(--indent, 0px));
+  border-radius: 7px;
   color: var(--text-dim);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-family: var(--nav-font, Inter, system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 400;
   width: 100%;
+  isolation: isolate;
   text-align: left;
   text-decoration: none;
   /* iPhone: segurar o item arrasta (reordenar) em vez de abrir o preview de link */
@@ -114,14 +178,110 @@
     color 0.15s;
 }
 .nav-item:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   color: var(--text);
   text-decoration: none;
+}
+/* ---------- árvore de notas ----------
+   cada linha é uma grade de altura animável (1fr <-> 0fr): abrir e fechar empurra
+   os vizinhos aos poucos, e dá para inverter no meio sem salto */
+.nav-tree {
+  display: flex;
+  flex-direction: column;
+}
+.nav-row {
+  display: grid;
+  /* minmax(0): sem recorte (arrastando/deslizando) a linha não pode crescer com o título */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.26s var(--ease-out),
+    opacity 0.2s ease,
+    visibility 0.26s;
+}
+.nav-row > .nav-swipe {
+  min-height: 0;
+  overflow: hidden;
+  transition: translate 0.26s var(--ease-out);
+}
+.nav-row.hidden {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.nav-row.hidden > .nav-swipe {
+  translate: 0 -6px;
+}
+.nav-row.fresh {
+  animation: nav-row-in 0.3s var(--ease-out);
+}
+@keyframes nav-row-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+/* arrastando: as linhas se deslocam por transform, então nada pode recortá-las,
+   e a altura muda na hora para o dnd-kit medir as posições certas */
+.nav-tree.sorting .nav-row {
+  transition: none;
+}
+.nav-tree.sorting .nav-row:not(.hidden) > .nav-swipe {
+  overflow: visible;
+}
+/* vaga onde o item vai cair (acompanha o nível) */
+.nav-row.placing > .nav-swipe {
+  transition: padding-left 0.18s var(--ease-out);
+}
+.nav-row.placing .note-item {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.nav-row.placing .note-item > * {
+  opacity: 0;
+}
+/* cartão que segue o cursor */
+.nav-item.nav-ghost {
+  width: max-content;
+  min-width: 150px;
+  max-width: 230px;
+  color: var(--text);
+  background: var(--float-bg);
+  box-shadow: var(--float-shadow);
+  cursor: grabbing;
+  animation: nav-lift 0.18s var(--ease-out) both;
+}
+@keyframes nav-lift {
+  from {
+    transform: none;
+    box-shadow: none;
+  }
+  to {
+    transform: scale(1.03) rotate(-1deg);
+  }
+}
+.nav-ghost-count {
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-row,
+  .nav-row > .nav-swipe {
+    transition: none;
+  }
+  .nav-row.fresh,
+  .nav-item.nav-ghost {
+    animation: none;
+  }
 }
 /* swipe-to-delete (mobile): arrasta o item pra esquerda e revela o botão */
 .nav-swipe {
   position: relative;
-  border-radius: 9px;
+  border-radius: 7px;
   /* é um flex item da sidebar (coluna): não pode encolher na vertical, senão
      ao virar overflow:hidden no swipe o min-height cai pra 0 e colapsa */
   flex-shrink: 0;
@@ -131,6 +291,7 @@
   overflow: hidden;
 }
 .nav-swipe .nav-item {
+  margin-bottom: 1px;
   position: relative;
   z-index: 1;
   min-width: 0;
@@ -158,18 +319,32 @@
 .nav-del:active {
   background: color-mix(in srgb, #ff4d5e 32%, transparent);
 }
+/* fundo do ativo numa camada própria: é ela que desliza ao trocar de página */
 .nav-item.active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
+  color: var(--text);
+}
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.nav-item.active:hover {
+  background: none;
+}
+.gliding .nav-row:not(.hidden) > .nav-swipe {
+  overflow: visible;
 }
 .nav-item svg {
   opacity: 0.85;
 }
 .nav-item .emoji {
-  width: 18px;
+  flex: 0 0 15px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1;
 }
 /* ações à direita do item: + (adicionar subpágina) e chevron de collapse */
 .nav-actions {
@@ -192,7 +367,7 @@
   transition:
     color 0.15s ease,
     background 0.15s ease,
-    transform 0.15s ease,
+    transform 0.26s var(--ease-out),
     opacity 0.18s ease;
 }
 /* + aparece só no hover do item (fade-in). Só em aparelhos com mouse: no iOS,
@@ -201,8 +376,7 @@
   .nav-add {
     opacity: 0;
   }
-  .nav-item:hover .nav-add,
-  .nav-item.active .nav-add {
+  .nav-item:hover .nav-add {
     opacity: 1;
   }
 }
@@ -225,20 +399,147 @@
   background: none;
   border: none;
   cursor: pointer;
-  font: inherit;
-  margin-bottom: 2px;
+  margin-bottom: 8px;
 }
 .nav-kbd {
   flex: 0 0 auto;
-  font-size: 11px;
-  font-weight: 600;
+  padding-right: 4px;
+  font: 500 11px var(--font-mono);
   color: var(--text-faint);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 1px 6px;
-  letter-spacing: 0.5px;
+}
+/* no toque, linha alta o bastante para o dedo */
+@media (pointer: coarse) {
+  .sidebar {
+    --nav-h: 40px;
+  }
+  .sidebar .nav-item {
+    font-size: 15px;
+  }
 }
 
-
-
+/* ---------- perfil (rodapé da sidebar) ---------- */
+.user-btn {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 11px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.user-btn:hover,
+.user-btn.open {
+  background: var(--surface-hover);
+}
+.user-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.user-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+.user-id {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.user-name,
+.user-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.user-email {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.user-caret {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.card-menu.user-menu {
+  width: 245px; /* a do botão */
+}
+/* encosta nas bordas do menu para cair exatamente sobre o botão da sidebar */
+.card-menu.user-menu .user-btn {
+  gap: 10px;
+  width: auto;
+  margin: 0 -6px -6px;
+  padding: 8px;
+  border-radius: 11px;
+}
+.user-menu-row {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.user-menu-row.inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.user-swatches,
+.user-langs {
+  display: flex;
+  gap: 4px;
+}
+.user-swatches {
+  justify-content: space-between;
+}
+/* área de toque maior que a bolinha */
+.card-menu .user-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.user-swatch::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c);
+  transition:
+    box-shadow 0.2s var(--ease-out),
+    transform 0.2s var(--ease-back);
+}
+.user-swatch:hover::before {
+  transform: scale(1.12);
+}
+.user-swatch.active::before {
+  box-shadow:
+    0 0 0 2px var(--float-bg),
+    0 0 0 4px var(--c);
+}
+.card-menu .user-langs button {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.card-menu .user-langs button.active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}

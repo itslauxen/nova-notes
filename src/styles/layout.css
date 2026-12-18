@@ -14,18 +14,19 @@
   flex-direction: column;
 }
 
-/* animação de entrada do conteúdo (sobe + fade) */
+/* entrada da página: um único movimento curto; o conteúdo dentro só aparece
+   em fade (.fade-in), senão ele sobe duas vezes e parece tremer */
 .page-enter {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  animation: page-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-rise 0.32s var(--ease-out) both;
 }
 @keyframes page-rise {
   from {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -35,16 +36,11 @@
 
 /* fade-in para conteúdo que aparece depois do "Carregando…" */
 .fade-in {
-  animation: fade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-in 0.28s ease both;
 }
 @keyframes fade-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 

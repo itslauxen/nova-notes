@@ -29,6 +29,33 @@
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+.bubble-btn.wide {
+  width: auto;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bubble-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--border);
+}
+/* a seleção, enquanto o painel de edição tem o foco */
+.ProseMirror .held {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+/* o trecho da IA que acabou de chegar (o que ela está trocando: ai-ask.css) */
+.ProseMirror .ai-new {
+  animation: ai-new 0.6s var(--ease-out);
+}
+@keyframes ai-new {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
 .bubble-link {
   width: 230px;
   max-width: 60vw;

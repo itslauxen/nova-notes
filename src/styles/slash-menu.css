@@ -1,54 +1,136 @@
 /* ---------- menu de barra "/" ---------- */
 .slash-popup {
+  --spring: linear(0, 0.064, 0.206, 0.37, 0.526, 0.661, 0.769, 0.851, 0.91, 0.95, 0.977, 0.993, 1.002, 1.006, 1.008, 1.008, 1.007, 1.005, 1);
   position: fixed;
   z-index: 1000;
 }
-.slash-menu {
-  width: 270px;
-  max-height: 320px;
-  overflow-y: auto;
-  background: var(--float-bg);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: var(--float-shadow);
+.slash-popup.above {
+  translate: 0 -100%;
 }
-.slash-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 8px 9px;
-  border-radius: 8px;
-  text-align: left;
-  color: var(--text);
-}
-.slash-item.active {
+/* o "/" digitado, enquanto o menu está aberto */
+.ProseMirror .suggestion {
+  border-radius: 4px;
+  color: var(--accent-strong);
   background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
-.slash-ico {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: var(--font-mono);
-}
-.slash-text {
+.slash-menu {
   display: flex;
   flex-direction: column;
-  line-height: 1.25;
+  width: 280px;
+  max-height: var(--max, 340px);
+  overflow: hidden;
+  background: var(--float-bg);
+  border-radius: 14px;
+  box-shadow: var(--float-shadow);
+  transform-origin: var(--caret, 10px) 0;
+}
+.above .slash-menu {
+  transform-origin: var(--caret, 10px) 100%;
+}
+.slash-list {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.slash-list::-webkit-scrollbar {
+  display: none;
+}
+.slash-mark {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  pointer-events: none;
+  transition: translate 0.16s var(--ease-out);
+}
+.slash-group {
+  padding: 10px 8px 5px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.slash-group:first-of-type {
+  padding-top: 4px;
+}
+.slash-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 4px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--text);
+  /* ao navegar, o título da seção e a borda não ficam cortados */
+  scroll-margin: 32px 0 6px;
+}
+.slash-ico {
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.slash-ico svg {
+  transition: scale 0.3s var(--spring);
+}
+.slash-item.ai .slash-ico {
+  color: var(--accent-strong);
+}
+.slash-item.active .slash-ico {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.slash-item.active .slash-ico svg {
+  scale: 1.12;
+}
+.slash-item:active .slash-ico svg {
+  scale: 0.88;
 }
 .slash-t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
 }
-.slash-s {
-  font-size: 11.5px;
+.slash-hint {
+  font-size: 12.5px;
+  color: var(--text-faint);
+}
+.slash-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.slash-foot span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slash-foot svg {
+  flex: 0 0 auto;
   color: var(--text-faint);
 }
 .slash-empty {
@@ -56,4 +138,71 @@
   color: var(--text-faint);
   font-size: 13px;
 }
+@media (pointer: coarse) {
+  .slash-item {
+    height: 42px;
+  }
+}
 
+/* abre do cursor, com mola; os itens chegam em sequência e os ícones "estalam" */
+.slash-popup.opening .slash-menu {
+  animation:
+    slash-grow 0.4s var(--spring) both,
+    slash-fade 0.12s ease both;
+}
+.slash-popup.opening :is(.slash-item, .slash-group) {
+  animation: slash-item 0.3s var(--ease-out) calc(30ms + var(--i, 0) * 18ms) backwards;
+}
+.slash-popup.opening .slash-ico svg {
+  animation: slash-pop 0.4s var(--spring) calc(60ms + var(--i, 0) * 18ms) backwards;
+}
+.slash-popup.leaving {
+  pointer-events: none;
+}
+.slash-popup.leaving :is(.slash-item, .slash-group, .slash-ico svg) {
+  animation: none;
+}
+.slash-popup.leaving .slash-menu {
+  animation: slash-out 0.13s var(--ease-in) both;
+}
+@keyframes slash-grow {
+  from {
+    transform: scale(0.72, 0.5);
+  }
+}
+@keyframes slash-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slash-item {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@keyframes slash-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+@keyframes slash-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slash-popup.opening :is(.slash-menu, .slash-item, .slash-group, .slash-ico svg) {
+    animation: none;
+  }
+  .slash-mark,
+  .slash-ico svg {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  .slash-hint.key {
+    display: none;
+  }
+}

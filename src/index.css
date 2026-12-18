@@ -27,27 +27,36 @@
 /* editor e seus blocos */
 @import './styles/editor.css';
 @import './styles/share-dialog.css';
-@import './styles/agent-dialog.css';
-@import './styles/note-mic.css';
+@import './styles/ai-ask.css';
+@import './styles/note-tools.css';
 @import './styles/agents-page.css';
 @import './styles/toggle.css';
 @import './styles/image.css';
+@import './styles/video.css';
+@import './styles/link-preview.css';
 @import './styles/selection.css';
 @import './styles/bubble-menu.css';
 @import './styles/drag-handle.css';
+@import './styles/table-controls.css';
 @import './styles/reminder.css';
 @import './styles/progress-tracker.css';
+@import './styles/mention.css';
 
 /* páginas */
-@import './styles/goals.css';
+@import './styles/menus.css';
 @import './styles/matrix.css';
 @import './styles/habits.css';
-@import './styles/charts.css';
+@import './styles/calendar.css';
+@import './styles/orbs.css';
 @import './styles/settings.css';
+@import './styles/frames.css';
 @import './styles/home.css';
 @import './styles/ai-chat.css';
 @import './styles/slash-menu.css';
-@import './styles/goal-cards.css';
+@import './styles/note-head.css';
+
+/* movimento: entrada/saída de popups e resposta ao toque */
+@import './styles/motion.css';
 
 /* responsivo (por último: sobrescreve o desktop) */
 @import './styles/responsive.css';

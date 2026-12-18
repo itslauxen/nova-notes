@@ -1,0 +1,218 @@
+/* campo da IA na linha da nota (AiAsk). O espaço dele é aberto pelo .ai-slot */
+.ProseMirror .ai-slot {
+  box-sizing: border-box;
+}
+.ProseMirror .ai-slot::before {
+  content: none !important;
+}
+@property --ask-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.ai-ask {
+  position: absolute;
+  z-index: 7;
+  padding: 5px;
+  border-radius: 15px;
+  outline: none;
+  background: color-mix(in srgb, var(--float-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 34px -14px rgba(0, 0, 0, 0.7);
+  transform-origin: 20px 0;
+  animation: ask-in 0.3s var(--ease-out);
+}
+/* contorno de luz: parado, vem do canto do ícone; trabalhando, dá a volta no campo */
+.ai-ask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from calc(var(--ask-turn) - 70deg),
+    var(--accent),
+    color-mix(in srgb, var(--text) 13%, transparent) 25%,
+    color-mix(in srgb, var(--text) 9%, transparent) 75%,
+    var(--accent)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.ai-ask.busy::before {
+  animation: ask-turn 2.2s linear infinite;
+}
+.ai-ask.leaving {
+  pointer-events: none;
+  animation: menu-out 0.14s var(--ease-in) both;
+}
+.ai-ask-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.ai-ask-ico {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: 8px 7px 8px 8px;
+  color: var(--accent);
+}
+.ai-ask textarea,
+.ai-ask-said {
+  flex: 1;
+  min-width: 0;
+  max-height: 180px;
+  margin: 0;
+  padding: 5px 4px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--text);
+}
+.ai-ask textarea::placeholder {
+  color: var(--text-faint);
+}
+/* trabalhando: um brilho passa pelo pedido, e pelo trecho que a IA está trocando */
+.ai-ask-said,
+.ProseMirror .ai-busy {
+  color: transparent;
+  background: linear-gradient(100deg, var(--text-faint) 40%, var(--text) 50%, var(--text-faint) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ask-shine 1.8s linear infinite;
+}
+.ai-ask-said {
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.ai-ask-btn {
+  flex: 0 0 33px;
+  display: grid;
+  place-items: center;
+  height: 33px;
+  border-radius: 10px;
+  color: var(--text-dim);
+  transition:
+    color 0.15s,
+    background 0.15s,
+    opacity 0.15s;
+}
+.ai-ask-btn[hidden] {
+  display: none;
+}
+.ai-ask-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.ai-ask-btn.go,
+.ai-ask-btn.go:hover {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+.ai-ask-btn.go:disabled {
+  color: var(--text-faint);
+  background: none;
+  opacity: 0.6;
+}
+.ai-ask-btn .dictation-bars {
+  margin: 0;
+}
+/* o microfone vira as barrinhas enquanto ouve */
+.ai-ask-btn.off .dictation-bars,
+.ai-ask-btn.mic:not(.off) > svg {
+  display: none;
+}
+/* agente escolhido: emoji e nome no lugar do ícone */
+.ai-ask-btn.agent.on {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 170px;
+  padding: 0 10px 0 8px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.ai-ask-btn.agent[hidden] {
+  display: none;
+}
+.ask-agent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-menu.ask-agents {
+  width: 230px;
+  max-height: min(340px, calc(100dvh - 16px));
+  overflow-y: auto;
+}
+.ask-agent-emoji {
+  flex: 0 0 18px;
+  display: grid;
+  place-items: center;
+}
+.ask-agents svg {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.ai-ask button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+@media (max-width: 760px) {
+  .ai-ask-btn {
+    flex-basis: 40px;
+    height: 40px;
+  }
+  .ai-ask-ico {
+    margin-block: 11px;
+  }
+  .ai-ask textarea,
+  .ai-ask-said {
+    padding-block: 8px;
+  }
+  .ai-ask-btn.agent.on {
+    max-width: 112px;
+  }
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+@keyframes ask-turn {
+  to {
+    --ask-turn: 360deg;
+  }
+}
+@keyframes ask-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -25% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-ask,
+  .ai-ask::before {
+    animation: none !important;
+  }
+  .ai-ask-said,
+  .ProseMirror .ai-busy {
+    color: var(--text-faint);
+    background: none;
+    animation: none;
+  }
+}

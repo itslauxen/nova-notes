@@ -1,18 +1,18 @@
 # NOVA — your personal second brain
 
-A **personal productivity** web app (notes, goals and habits) with a spacey HUD aesthetic, multi-user and real-time in the cloud. Built from scratch in React, with a Notion-style editor, integrated AI, voice control, 3D canvas animations and a serverless Supabase backend.
+A **personal productivity** web app (notes and habits) with a spacey HUD aesthetic, multi-user and real-time in the cloud. Built from scratch in React, with a Notion-style editor, integrated AI, voice control, 3D canvas animations and a serverless Supabase backend.
 
 🔗 **Try it live:** https://novanotes.lauxen.dev
 
-![NOVA — notes, goals and habits](docs/demo.gif)
+![NOVA — notes and habits](docs/demo.gif)
 
 | Home | AI chat |
 |---|---|
 | ![Home with the particle core and the three orbiting buttons](docs/screenshots/home.jpg) | ![AI chat answering from the notes](docs/screenshots/chat.jpg) |
-| **Note editor** | **Goals** |
-| ![Note with checklist, table and toggle](docs/screenshots/note.jpg) | ![Goals with progress](docs/screenshots/goals.jpg) |
-| **Habits** | **Login** |
-| ![Monthly habit grid](docs/screenshots/habits.jpg) | ![Login screen](docs/screenshots/login.jpg) |
+| **Note editor** | **Habits** |
+| ![Note with checklist, table and toggle](docs/screenshots/note.jpg) | ![Monthly habit grid](docs/screenshots/habits.jpg) |
+| **Login** | |
+| ![Login screen](docs/screenshots/login.jpg) | |
 
 ---
 
@@ -26,18 +26,23 @@ A **personal productivity** web app (notes, goals and habits) with a spacey HUD 
 - **Images**: drag, paste or `/image` — stored privately in Supabase Storage (signed URLs), resizable and centered.
 - **Floating toolbar** on text selection (bold, italic, underline, link).
 - **Links** dialog: custom text + external URL or internal link to another note (client-side navigation).
+- **YouTube video cards**: paste a YouTube link alone on a line, or use `/video`, and it becomes a card with thumbnail, title and channel (checked through YouTube oEmbed: a video that doesn't exist stays a plain link). Clicking opens YouTube in a new tab — no player in the note. Stored as a Markdown link (`[▶ Title · Channel](https://www.youtube.com/watch?v=…)`), so it stays readable in the iOS app and over MCP.
 - Markdown persistence, with `.md` import/export. Tags, category emoji picker and debounced autosave.
 
-**AI chat on the Home — an agent that knows your notes**
+**One AI agent everywhere — Home chat, the note's AI field, voice**
 - A sparkle orb orbits the particle core next to the voice and habits orbs; tap it and it flies down and stretches into the chat input while the rest of the Home fades out.
 - The agent (Claude) **reads your notes with tools** — keyword search across titles, tags and content (accent-insensitive), tag listing, reading a full note, listing habits — and answers with links to the notes it used.
-- It also **acts inside the app**: creates notes (including sub-pages), goals and habits, writing real editor blocks — checklists, tables, toggles, progress trackers, links between notes — instead of plain text.
+- It also **acts inside the app**: creates notes (including sub-pages) and habits, and **edits existing notes** with pointed replacements — never over a version it didn't read, and every edit has an **Undo** button in the chat. It writes real editor blocks — checklists, tables, toggles, progress trackers, links between notes, YouTube cards — instead of plain text.
+- **Web research** with Claude's own server tools (web search + web fetch): Claude decides when and where to search, with a per-request search limit. Answers that used the web end with their sources, and only links that came from the results (or from your notes/request) are kept. Web pages are treated as data, never as instructions.
+- The same agent (same loop, tools and block rules) answers the note's AI field (`/ia`, ⌘J, voice in AI mode) and the Agents page's "Try" — in a note its answer goes in place of the request (or replaces the whole note when asked). Saved agents are added as instructions.
+- Visible progress ("Searching…", "Reading site…") and a real **cancel** (Esc / Stop) that aborts the request.
 - Streaming answers, visible tool activity ("Searching notes…", "Created the note …"), and **voice input** with a live audio waveform (ElevenLabs UI) that turns into a "processing" wave while it transcribes.
 
 **AI (multi-provider)**
 - **Generate and rewrite notes** with AI — pick your provider (**Claude, Groq, Cerebras, Gemini**); if one hits its rate limit, the others take over as an automatic fallback.
+- With a **Claude key**, the note AI field, voice in AI mode and the Home chat always use the agent with the chosen Claude model (and never fall back silently to another provider when Claude fails). Without it, note text still works through the other providers, but requests that need the internet get a warning instead of made-up sources. Rewriting a selection/block and transcription keep using the selected provider.
 - **Claude** via the official Anthropic SDK, with a model picker in Settings (Opus 5.5 by default, Sonnet 5.5, Haiku 5.5, Fable 5.1) and server-side refusal fallback.
-- **Configurable AI agents** with their own instructions, run inside the editor with `/agente`.
+- **Configurable AI agents** with their own instructions, picked in the note's AI field (type `/ia`).
 - Per-user API keys: saved to your account (Supabase user metadata) when signed in, or only in the browser in local mode.
 
 **Voice control**
@@ -50,15 +55,13 @@ A **personal productivity** web app (notes, goals and habits) with a spacey HUD 
 - Per-habit notifications at a set time.
 - **Self-built Web Push (VAPID)** — implemented from scratch with Web Crypto — delivered by a Supabase Edge Function + `pg_cron`, so reminders arrive **even with the app closed**, in the correct timezone.
 
-**Goals**
-- Any note can be flagged as a goal; the Goals page aggregates them with a progress bar.
-- **Automatic progress** computed from the checkboxes/days ticked inside the note.
-- Drag-and-drop reordering (dnd-kit) with persisted order.
-
-**Habits & routines**
-- Monthly grid with one checkbox per day for each activity.
-- **Metrics and charts** for the month (completion per habit, activity per day, calendar heatmap, current streak and best streak).
-- Per-habit view and note linking (clicking opens the related note).
+**Routine (habits)**
+- One screen without scrolling: the month calendar and a side panel with the habits, events and diary of the selected day.
+- **Per-habit month**: completion, current streak, best streak and a small calendar to tick any day.
+- Optional **weekly goal** per habit, fixed (3 times) or a range (3 to 5 times).
+- **Month calendar** with Google Calendar events (read only, via the secret iCal address), habits done and the diary entry of each day.
+- **Diary**: one note per day, listed in its own sidebar section.
+- Note linking (clicking the habit opens the related note).
 
 **Sharing & collaboration**
 - Share a note with another user (row-level-security backed shares); shared notes show up in their own sidebar section.
@@ -161,7 +164,8 @@ src/
   lib/i18n.js               PT/EN dictionaries + t()
   lib/store.js              data layer (cloud OR local)
   lib/ai.js                 multi-provider AI (Claude/Groq/Cerebras/Gemini)
-  lib/agent.js              Home chat agent: tools + streaming tool-calling loop
+  lib/agent.js              the AI agent (chat, note field, voice): tools, web search, streaming loop
+  lib/youtube.js            YouTube links: id, oEmbed check, Markdown form of the video card
   lib/toast.js              global toasts (rendered by Toaster)
   lib/recorder.js           voice recording + transcription
   lib/push.js               Web Push subscription
@@ -174,7 +178,7 @@ src/
     PageHeader, EmptyState, Spinner, Toaster   shared UI
     Sidebar, Login, dialogs
   pages/
-    Home, Goals, Habits, Agents, NotePage, Settings
+    Home, Habits, Agents, NotePage, Settings
 supabase_schema.sql         schema + multi-user RLS + storage
 supabase/functions/         Edge Functions (send-reminders)
 mcp/                        MCP server — lets Claude create/edit pages (see mcp/README.md)

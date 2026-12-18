@@ -248,6 +248,15 @@ alter table public.habits add column if not exists notify_next_at timestamptz; -
 create index if not exists habits_notify_idx on public.habits (notify_next_at)
   where notify;
 
+-- hábitos: objetivo por semana, de 1 a 7 (fixo = valores iguais; vazio = sem objetivo)
+alter table public.habits add column if not exists goal_min smallint;
+alter table public.habits add column if not exists goal_max smallint;
+alter table public.habits drop constraint if exists habits_goal_check;
+alter table public.habits add constraint habits_goal_check check (
+  (goal_min is null and goal_max is null)
+  or (goal_min is not null and goal_max is not null and goal_min >= 1 and goal_max <= 7 and goal_min <= goal_max)
+);
+
 -- ============================================================
 -- HIERARQUIA DE PÁGINAS (subpáginas estilo Notion)
 -- parent_id aponta pra nota-mãe. Ao apagar a mãe, os filhos sobem

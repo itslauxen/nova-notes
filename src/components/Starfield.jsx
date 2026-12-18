@@ -15,7 +15,8 @@ export default function Starfield() {
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    let W = 0, H = 0, raf, t = 0
+    let W = 0, H = 0, raf, timer, last = 0, t = 0
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     let stars = []
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
     let warpR = 255, warpG = 255, warpB = 255
@@ -73,11 +74,11 @@ export default function Starfield() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       build()
     }
-    window.addEventListener('resize', resize)
-    resize()
 
-    const render = () => {
-      t += 0.016
+    const render = (now = performance.now()) => {
+      const dt = Math.min(0.05, (now - last) / 1000) // tempo real: mesmo ritmo em qualquer taxa de quadros
+      last = now
+      t += dt
 
       // dispara o giro único quando chega um novo timestamp
       const ss = getStarSpin()
@@ -89,7 +90,7 @@ export default function Starfield() {
       }
       // giro lento e curto que desacelera até parar (sem rastro)
       if (spinning) {
-        spinT += 0.016
+        spinT += dt
         const p = Math.min(1, spinT / SPIN_DUR)
         const eased = 1 - Math.pow(1 - p, 2) // easeOut: desacelera até parar
         rot = spinBase + eased * SPIN_DELTA
@@ -110,11 +111,24 @@ export default function Starfield() {
         ctx.arc(x, y, s.size, 0, TAU)
         ctx.fill()
       }
-      raf = requestAnimationFrame(render)
+      if (calm.matches) return // reduzir movimento: um quadro parado
+      // cintilar não precisa de mais que 30 quadros por segundo; só o giro usa todos
+      if (spinning) raf = requestAnimationFrame(render)
+      else timer = setTimeout(() => { raf = requestAnimationFrame(render) }, 23)
     }
-    render()
+    const restart = () => { cancelAnimationFrame(raf); clearTimeout(timer); render() }
+    const onResize = () => { resize(); restart() }
+    resize()
+    restart()
+    window.addEventListener('resize', onResize)
+    calm.addEventListener('change', restart)
 
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize) }
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
+      calm.removeEventListener('change', restart)
+    }
   }, [])
 
   return <canvas ref={canvasRef} className="starfield" />

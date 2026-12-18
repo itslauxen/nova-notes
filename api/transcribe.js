@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   const key = process.env.GROQ_API_KEY
   if (!key) return res.status(500).json({ error: 'GROQ_API_KEY não configurada no servidor.' })
 
-  const { audio, mime } = req.body || {}
+  const { audio, mime, context } = req.body || {}
   if (!audio) return res.status(400).json({ error: 'Áudio vazio.' })
 
   try {
@@ -18,6 +18,7 @@ export default async function handler(req, res) {
     const form = new FormData()
     form.append('file', new Blob([bytes], { type: mime || 'audio/webm' }), 'audio.webm')
     form.append('model', model)
+    if (typeof context === 'string' && context) form.append('prompt', context.slice(-400))
 
     const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',

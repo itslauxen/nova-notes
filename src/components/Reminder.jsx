@@ -4,6 +4,7 @@ import { DOMSerializer } from '@tiptap/pm/model'
 import { Bell } from 'lucide-react'
 import { useLang } from '../context/LanguageContext'
 import { translate } from '../lib/i18n'
+import { checkBurst } from '../lib/checkBurst'
 
 const esc = (s) =>
   String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -14,8 +15,9 @@ const esc = (s) =>
 function ReminderView({ node, updateAttributes }) {
   const { t } = useLang()
   const { id, done, summary } = node.attrs
-  const toggle = () => {
+  const toggle = (e) => {
     const next = !done
+    if (next) checkBurst(e.currentTarget)
     updateAttributes({ done: next })
     if (id) window.dispatchEvent(new CustomEvent('nova:reminder-done', { detail: { id, done: next } }))
   }

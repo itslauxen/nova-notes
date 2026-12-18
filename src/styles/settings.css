@@ -45,6 +45,10 @@
   align-items: center;
   max-width: 460px;
 }
+/* "Salvar" vira um ✓ sem mudar a largura (o campo ao lado não pula) */
+.settings-inline .btn-primary {
+  min-width: 68px;
+}
 .settings-select {
   max-width: 460px;
   font-family: inherit;
@@ -55,55 +59,18 @@
   color: var(--text-dim);
 }
 
-/* item colapsável (chaves de API) */
-.ai-keys-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--text);
+/* campos do provedor selecionado (as abas são os chips acima) */
+.ai-provider-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
-.ai-keys-toggle:hover {
-  color: var(--accent);
-}
-.ai-keys-count {
-  font-weight: 400;
-  color: var(--text-dim);
-}
-.ai-keys-arrow {
-  transition: transform 0.35s ease;
-}
-.ai-keys-arrow.open {
-  transform: rotate(-180deg);
-}
-/* animação suave de abertura via grid-template-rows (0fr -> 1fr) */
-.ai-keys-content {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition:
-    grid-template-rows 0.38s ease,
-    opacity 0.3s ease;
-  opacity: 0;
-}
-.ai-keys-content.open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.ai-keys-inner {
-  overflow: hidden;
-  min-height: 0;
-}
-.ai-keys-content.open .ai-keys-inner {
-  padding-top: 22px;
-}
-.ai-keys-inner .settings-row + .settings-row {
-  margin-top: 22px;
+/* pontinho no chip: esse provedor já tem chave */
+.key-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .settings-row > label {
   font-weight: 600;

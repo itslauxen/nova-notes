@@ -1,118 +1,121 @@
-/* "Gerando…" da IA — parece o texto do corpo, com loader discreto */
-.ai-generating {
-  position: absolute;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg);
-  padding: 2px 8px 2px 0;
-  border-radius: 6px;
-}
-
-/* indicador "Ouvindo" (gravação por voz no editor) */
-.ai-listening {
-  position: absolute;
-  z-index: 6;
+/* ---------- voz e IA na nota ----------
+   barrinhas do interruptor enquanto o ditado está ligado */
+.voice-bars {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--bg);
-  border: 1px solid color-mix(in srgb, #ff4d5e 45%, transparent);
-  padding: 4px 11px;
-  border-radius: 999px;
-  cursor: pointer;
-  color: #ff6b78;
-  font-size: 13px;
-  font-weight: 600;
-}
-.ai-listening-text {
-  text-shadow: 0 0 8px rgba(255, 77, 94, 0.5);
-}
-.ai-listening-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ff4d5e;
-  box-shadow: 0 0 8px rgba(255, 77, 94, 0.9);
-  animation: voice-pulse 1.1s ease-in-out infinite;
-}
-:root[data-mode="light"] .ai-listening-text {
-  text-shadow: none;
-}
-/* loader holográfico: anel com rastro em conic-gradient + glow */
-.ai-generating .ai-loader {
-  width: 18px;
+  justify-content: center;
+  gap: 2.5px;
   height: 18px;
-  margin-top: 5px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0%,
-    var(--accent) 92%,
-    transparent 100%
-  );
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 2.5px),
-    #000 calc(100% - 2.5px)
-  );
-  mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 2.5px),
-    #000 calc(100% - 2.5px)
-  );
-  animation: spin 0.95s linear infinite;
+  color: var(--accent);
 }
-:root[data-mode="dark"] .ai-generating .ai-loader {
-  filter: drop-shadow(0 0 5px var(--accent-glow));
+.voice-bars i {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: bars-wave 1s ease-in-out infinite;
 }
-.ai-generating-text {
-  font-family: var(--font-ui);
-  font-size: 16.5px;
-  line-height: 1.7;
-  font-weight: 600;
-  /* brilho passando sobre o texto */
-  background: linear-gradient(
-    100deg,
-    var(--accent) 38%,
-    color-mix(in srgb, var(--accent) 25%, #fff) 50%,
-    var(--accent) 62%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ai-shine 2.2s linear infinite;
-}
-:root[data-mode="dark"] .ai-generating-text {
-  text-shadow: 0 0 8px var(--accent-glow);
-}
-@keyframes ai-shine {
-  from {
-    background-position: 200% 0;
+.voice-bars i:nth-child(2) { animation-delay: 0.1s; }
+.voice-bars i:nth-child(3) { animation-delay: 0.2s; }
+.voice-bars i:nth-child(4) { animation-delay: 0.3s; }
+.voice-bars i:nth-child(5) { animation-delay: 0.4s; }
+@keyframes bars-wave {
+  0%, 60%, 100% {
+    height: 4px;
+    opacity: 0.55;
   }
-  to {
-    background-position: -200% 0;
-  }
-}
-/* esconde o placeholder do editor enquanto a IA gera */
-.generating .ProseMirror p.is-editor-empty:first-child::before {
-  content: none;
-}
-@keyframes loader-dots {
-  0% {
-    content: "";
-  }
-  25% {
-    content: ".";
-  }
-  50% {
-    content: "..";
-  }
-  75% {
-    content: "...";
+  30% {
+    height: 15px;
+    opacity: 1;
   }
 }
 
+/* o placeholder não aparece por trás do ditado */
+.ProseMirror .is-empty:has(.dictation-bars)::before {
+  content: none !important;
+}
+
+/* ditado: o cursor do texto some e vira estas barrinhas, que só sobem e descem com a
+   voz (--h, 0..1, escrito pelo Dictation). A do meio fica onde ele estava */
+.ProseMirror:has(.dictation-bars) {
+  caret-color: transparent;
+}
+.dictation-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  margin: 0 3px;
+  vertical-align: middle;
+  cursor: pointer;
+  animation: bars-open 0.32s var(--ease-out);
+}
+.dictation-bars i {
+  width: 2px;
+  height: calc(3px + var(--h, 0) * 17px);
+  border-radius: 1px;
+  background: var(--accent);
+  transition: height 0.06s linear;
+}
+/* soltou: sobem e descem em fila até o resto do texto chegar */
+.dictation-bars.busy i {
+  animation: bars-wait 0.9s ease-in-out infinite;
+}
+.dictation-bars i:nth-child(2) { animation-delay: 0.08s; }
+.dictation-bars i:nth-child(3) { animation-delay: 0.16s; }
+.dictation-bars i:nth-child(4) { animation-delay: 0.24s; }
+.dictation-bars i:nth-child(5) { animation-delay: 0.32s; }
+@keyframes bars-open {
+  from {
+    gap: 0;
+    scale: 0.4 1;
+  }
+}
+@keyframes bars-wait {
+  0%,
+  60%,
+  100% {
+    height: 3px;
+  }
+  30% {
+    height: 11px;
+  }
+}
+.dictating {
+  color: color-mix(in srgb, var(--text) 78%, var(--accent));
+}
+.dict-new {
+  animation: dict-in 0.22s ease;
+}
+@keyframes dict-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* item do menu "/" voando até o texto */
+.slash-fly {
+  position: fixed;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 4px;
+  border-radius: 9px;
+  pointer-events: none;
+  color: var(--text);
+  background: var(--float-bg);
+  box-shadow: var(--float-shadow);
+  transform-origin: 0 50%;
+}
+.slash-fly .slash-ico {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dictation-bars,
+  .dictation-bars i,
+  .dict-new {
+    animation: none !important;
+  }
+}

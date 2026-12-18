@@ -1,0 +1,70 @@
+/* ---------- controles da tabela ---------- */
+.table-add,
+.table-grip {
+  position: fixed;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  animation: table-ctl-in 0.16s var(--ease-out);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+@keyframes table-ctl-in {
+  from {
+    opacity: 0;
+  }
+}
+.table-add {
+  border-radius: 6px;
+  background: var(--accent-soft);
+  opacity: 0.55;
+}
+.table-add.col {
+  width: 18px;
+}
+.table-add.row {
+  height: 18px;
+}
+.table-grip {
+  translate: -50% -50%;
+  border-radius: 6px;
+  background: var(--float-bg);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.table-grip.col {
+  width: 26px;
+  height: 14px;
+}
+.table-grip.row {
+  width: 14px;
+  height: 26px;
+}
+.table-add:hover,
+.table-add:focus-visible,
+.table-grip:hover,
+.table-grip:focus-visible,
+.table-grip.on {
+  opacity: 1;
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+/* área de clique maior que o desenho */
+.table-add::after,
+.table-grip::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+@media (pointer: coarse) {
+  .table-grip.col {
+    width: 36px;
+    height: 20px;
+  }
+  .table-grip.row {
+    width: 20px;
+    height: 36px;
+  }
+}

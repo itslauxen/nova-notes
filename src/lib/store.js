@@ -106,15 +106,10 @@ export const notesApi = {
   // notas compartilhadas COMIGO (de outros usuários)
   listShared: async () =>
     shared((await backend.list('notes', 'updated_at')).filter((n) => !n.is_agent)),
-  // objetivos são notas marcadas com is_goal = true, ordenados por position
-  listGoals: async () =>
-    owned(await backend.list('notes', 'updated_at'))
-      .filter((n) => n.is_goal && !n.is_agent)
-      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   get: (id) => backend.get('notes', id),
   create: (data = {}) =>
     backend.insert('notes', {
-      // título vazio: a interface mostra "Sem título"/"Untitled" no idioma atual
+      // título vazio: a interface mostra "Nova nota"/"New note" no idioma atual
       title: '', content: '', emoji: '📄', tags: [],
       is_goal: false, is_agent: false, progress: 0, done: false, position: 0, parent_id: null, ...data,
     }),

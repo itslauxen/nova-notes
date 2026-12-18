@@ -52,6 +52,8 @@ const SYSTEM =
   'puderem ser "concluídos".\n' +
   '• Tabelas Markdown (com | e cabeçalho separado por ---) para comparar opções, organizar dados, ' +
   'cronogramas, prós e contras, ou qualquer informação com colunas.\n' +
+  '• Prévia de link: se pedirem para transformar um link em prévia/cartão, escreva-o sozinho numa linha ' +
+  'assim: [🔗 Título da página · site.com](https://endereco-completo), mantendo o endereço original.\n' +
   'Não envolva a resposta inteira em bloco de código, a menos que seja código.'
 
 export function getGeminiKey() {
@@ -319,7 +321,17 @@ export async function generateNote(instruction, wantMeta) {
 }
 
 /* ----------------- transcrição de voz (Whisper via Groq) ----------------- */
-export async function transcribe(blob) {
+// limite do Groq (plano da chave): wait diz em quantos ms ele libera, quando informado
+function voiceLimit(message = '') {
+  const m = /try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(m?)s)?/i.exec(message)
+  const wait = m ? ((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) / (m[4] ? 1000 : 1)) * 1000 : 0
+  const when = wait ? `Ele libera em ${wait < 90000 ? Math.ceil(wait / 1000) + ' s' : Math.ceil(wait / 60000) + ' min'}.` : 'Tente de novo em alguns minutos.'
+  return Object.assign(new Error(`A transcrição bateu no limite da conta do Groq. ${when}`), { status: 429, wait })
+}
+
+// context: o texto que vem antes, para o Whisper acertar idioma, nomes e continuação
+export async function transcribe(blob, context = '') {
+  if (!blob.size) return '' // parou antes de o microfone abrir
   const groqKey = getGroqKey()
 
   // 1) Groq direto (multipart)
@@ -327,6 +339,7 @@ export async function transcribe(blob) {
     const form = new FormData()
     form.append('file', blob, 'audio.webm')
     form.append('model', GROQ_WHISPER)
+    if (context) form.append('prompt', context)
     const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${groqKey}` },
@@ -334,7 +347,7 @@ export async function transcribe(blob) {
     })
     const data = await r.json().catch(() => ({}))
     if (!r.ok) {
-      if (r.status === 429) throw new Error(QUOTA_MSG)
+      if (r.status === 429) throw voiceLimit(data?.error?.message)
       throw new Error(data?.error?.message || 'Falha ao transcrever o áudio.')
     }
     return (data.text || '').trim()
@@ -347,7 +360,7 @@ export async function transcribe(blob) {
     res = await fetch('/api/transcribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audio: b64, mime: blob.type || 'audio/webm' }),
+      body: JSON.stringify({ audio: b64, mime: blob.type || 'audio/webm', context }),
     })
   } catch {
     throw new Error('Para usar voz, configure sua chave do Groq em Configurações.')
@@ -358,7 +371,7 @@ export async function transcribe(blob) {
   }
   const data = await res.json()
   if (!res.ok) {
-    if (res.status === 429) throw new Error(QUOTA_MSG)
+    if (res.status === 429) throw voiceLimit(data.error)
     throw new Error(data.error || 'Falha ao transcrever o áudio.')
   }
   return (data.text || '').trim()

@@ -1,0 +1,189 @@
+/* menção de página: pílula com o emoji e o nome atual da página */
+.page-mention {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  max-width: 100%;
+}
+.page-mention > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 0 2px;
+  border-radius: 6px;
+  line-height: 1.55;
+  color: var(--text);
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s, transform 0.12s var(--ease-out);
+  cursor: pointer;
+}
+.page-mention > a:hover {
+  text-decoration: none;
+  color: var(--accent);
+}
+.page-mention > a:active {
+  transform: scale(0.97);
+}
+.page-mention.selected > a {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.page-mention.missing > a {
+  color: var(--text-dim);
+}
+.pm-emoji {
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.95em;
+  color: var(--text-dim);
+  transition: transform 0.18s var(--ease-out);
+}
+.page-mention > a:hover .pm-emoji {
+  transform: scale(1.12) rotate(-6deg);
+}
+.pm-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
+  transition: border-color 0.15s;
+}
+.page-mention > a:hover .pm-title {
+  border-bottom-color: currentColor;
+}
+.page-mention.missing .pm-title {
+  border-bottom-style: dashed;
+}
+.pm-flip {
+  display: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 3px;
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: var(--float-bg, var(--bg-elev));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.page-mention:hover .pm-flip,
+.page-mention.selected .pm-flip {
+  display: inline-grid;
+}
+.pm-flip:hover {
+  color: var(--text);
+}
+
+/* como resumo dos checks da página */
+.page-mention.as-card {
+  display: inline-flex;
+  width: min(100%, 360px);
+  vertical-align: top;
+  margin: 2px 0;
+}
+.page-mention.as-card > a {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.page-mention.as-card > a:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.page-mention.as-card > a:active {
+  transform: none;
+}
+.page-mention.as-card.selected > a {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.page-mention.as-card > a:hover .pm-emoji {
+  transform: none;
+}
+.page-mention.as-card .pm-flip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.pm-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pm-head .pm-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  font-weight: 600;
+}
+.pm-count {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.page-mention.as-card:hover .pm-count {
+  visibility: hidden; /* o botão de recolher fica no lugar */
+}
+.pm-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.pm-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s var(--ease-out);
+}
+.pm-left {
+  display: grid;
+  gap: 3px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.pm-left > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-left > span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 35%, transparent);
+  vertical-align: -1px;
+}
+.pm-left small {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.pm-all {
+  font-size: 13.5px;
+  color: var(--accent-strong);
+}
+/* o link da nota (sublinhado, cor de destaque) não vale dentro da menção */
+.ProseMirror .page-mention a {
+  color: var(--text);
+  text-decoration: none;
+}
+.ProseMirror .page-mention .pm-left,
+.ProseMirror .page-mention .pm-count {
+  color: var(--text-dim);
+}
+.ProseMirror .page-mention .pm-all {
+  color: var(--accent-strong);
+}

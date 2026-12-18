@@ -5,6 +5,7 @@
   height: 26px;
   z-index: 60;
   cursor: grab;
+  touch-action: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='%238a93a6'%3E%3Ccircle cx='5' cy='4' r='1.5'/%3E%3Ccircle cx='11' cy='4' r='1.5'/%3E%3Ccircle cx='5' cy='8' r='1.5'/%3E%3Ccircle cx='11' cy='8' r='1.5'/%3E%3Ccircle cx='5' cy='12' r='1.5'/%3E%3Ccircle cx='11' cy='12' r='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center;
@@ -22,8 +23,26 @@
 .drag-handle.hide {
   display: none;
 }
-.ProseMirror.dragging .ProseMirror-selectednode {
-  outline: none;
+.block-dragging .drag-handle {
+  opacity: 0.9;
+}
+/* menu do bloco aberto: a alça fica por cima, para o segundo clique fechar */
+.drag-handle.on {
+  z-index: 221;
+  opacity: 1;
+}
+/* arrastando: só o conteúdo anda, por cima dos vizinhos */
+.ProseMirror .block-moving {
+  position: relative;
+  z-index: 6;
+}
+.ProseMirror .block-above {
+  position: relative;
+  z-index: 5;
+}
+/* toggle aberto: o bloco que passa por cima dele não é recortado (fechado continua escondido) */
+.ProseMirror.reordering .toggle.open .toggle-body {
+  overflow: visible;
 }
 /* linha que mostra onde o bloco vai cair */
 .nova-dropcursor {
@@ -47,6 +66,51 @@
   letter-spacing: 0.6px;
   color: var(--text-faint);
   padding: 7px 11px 4px;
+}
+.card-menu.block-menu.with-ai {
+  width: 264px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+.block-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 2px 4px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.block-ask input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 13px;
+  color: var(--text);
+}
+.block-format {
+  display: flex;
+  gap: 4px;
+  padding: 2px 2px 4px;
+}
+.card-menu .block-format button {
+  flex: 1;
+  width: auto;
+  justify-content: center;
+  padding: 8px 0;
+  color: var(--text-dim);
+}
+.card-menu .block-format button.on {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.block-turn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 .block-menu-sep {
   height: 1px;

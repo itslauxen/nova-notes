@@ -4,6 +4,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* a barra de rolagem aparecer não pode empurrar o conteúdo */
+  scrollbar-gutter: stable;
 }
 .panel-title {
   font-size: 26px;
@@ -223,13 +225,6 @@
 .btn-neon.outline:hover .btn-arrow {
   transform: translateX(2px);
 }
-.btn-neon.clear {
-  color: var(--text-dim);
-}
-.btn-neon.clear:hover {
-  color: var(--text);
-}
-
 .banner {
   margin: 0;
   padding: 10px 16px;

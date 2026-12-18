@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useLang } from '../context/LanguageContext'
+import Modal from './Modal'
 
 // Diálogo para inserir link: texto a exibir + (URL externa OU outra nota).
 export default function LinkDialog({ notes = [], onConfirm, onCancel }) {
@@ -26,40 +26,36 @@ export default function LinkDialog({ notes = [], onConfirm, onCancel }) {
   }
 
   const onKey = (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submit() }
-    else if (e.key === 'Escape') { e.preventDefault(); onCancel() }
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); submit() }
   }
 
-  return createPortal(
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} onKeyDown={onKey}>
-        <div className="modal-title">{t('link.title')}</div>
+  return (
+    <Modal onClose={onCancel} onKeyDown={onKey} label={t('link.title')}>
+      <div className="modal-title">{t('link.title')}</div>
 
-        <label className="modal-label">{t('link.displayText')}</label>
-        <input ref={firstRef} className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('link.textPlaceholder')} />
+      <label className="modal-label">{t('link.displayText')}</label>
+      <input ref={firstRef} className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('link.textPlaceholder')} />
 
-        <div className="seg" style={{ margin: '14px 0 10px' }}>
-          <button className={'seg-btn' + (mode === 'url' ? ' on' : '')} onClick={() => setMode('url')}>URL</button>
-          <button className={'seg-btn' + (mode === 'note' ? ' on' : '')} onClick={() => setMode('note')}>{t('link.otherNote')}</button>
-        </div>
-
-        {mode === 'url' ? (
-          <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-        ) : (
-          <select className="field" value={noteId} onChange={(e) => setNoteId(e.target.value)}>
-            <option value="">{t('link.chooseNote')}</option>
-            {notes.map((n) => (
-              <option key={n.id} value={n.id}>{n.emoji} {n.title || t('common.untitled')}</option>
-            ))}
-          </select>
-        )}
-
-        <div className="modal-actions">
-          <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
-          <button className="btn-primary" onClick={submit}>{t('common.insert')}</button>
-        </div>
+      <div className="seg" style={{ margin: '14px 0 10px' }}>
+        <button className={'seg-btn' + (mode === 'url' ? ' on' : '')} onClick={() => setMode('url')}>URL</button>
+        <button className={'seg-btn' + (mode === 'note' ? ' on' : '')} onClick={() => setMode('note')}>{t('link.otherNote')}</button>
       </div>
-    </div>,
-    document.body,
+
+      {mode === 'url' ? (
+        <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+      ) : (
+        <select className="field" value={noteId} onChange={(e) => setNoteId(e.target.value)}>
+          <option value="">{t('link.chooseNote')}</option>
+          {notes.map((n) => (
+            <option key={n.id} value={n.id}>{n.emoji} {n.title || t('common.untitled')}</option>
+          ))}
+        </select>
+      )}
+
+      <div className="modal-actions">
+        <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className="btn-primary" onClick={submit}>{t('common.insert')}</button>
+      </div>
+    </Modal>
   )
 }

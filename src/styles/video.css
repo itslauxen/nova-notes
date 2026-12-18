@@ -1,0 +1,69 @@
+/* Cartão de vídeo do YouTube na nota: capa, título e canal; abre o YouTube em outra aba */
+.yt-card { margin: 10px 0; }
+.yt-open {
+  display: flex; align-items: stretch; gap: 14px; width: 100%; max-width: 560px;
+  padding: 8px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface); color: inherit; text-align: left; cursor: pointer; font: inherit;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.yt-open:hover { border-color: var(--accent-dim); background: var(--surface-hover); }
+.yt-open:active { transform: scale(.99); }
+.yt-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.yt-card.selected .yt-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.yt-thumb {
+  position: relative; flex: 0 0 auto; width: 176px; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden;
+  background: var(--surface-hover);
+}
+.yt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-play {
+  position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center; color: #fff; background: hsl(0 0% 0% / .62);
+  transition: background .15s;
+}
+.yt-open:hover .yt-play { background: hsl(0 100% 45%); }
+.yt-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px 6px 4px 0; }
+.yt-title {
+  font-weight: 600; line-height: 1.3; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.yt-author { font-size: .88em; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-host { margin-top: auto; font-size: .78em; color: var(--text-faint); }
+@media (max-width: 520px) {
+  .yt-open { flex-direction: column; gap: 8px; }
+  .yt-thumb { width: 100%; }
+  .yt-meta { padding: 0 4px 4px; }
+}
+.video-bad { color: var(--accent-strong); margin-top: 6px; }
+
+/* no chat: o vídeo da resposta vira um cartãozinho */
+.ai-md a.yt-chip {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 10px 6px 6px;
+  border: 1px solid var(--border); border-radius: 10px; text-decoration: none; color: inherit;
+}
+.ai-md a.yt-chip img { width: 88px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; }
+.ai-md a.yt-chip span { font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* o agente trabalhando: o que está fazendo e como parar */
+.ai-progress {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--bg-elev); color: var(--text); box-shadow: 0 8px 28px hsl(0 0% 0% / .25);
+  font-size: .9rem;
+}
+.ai-progress svg { color: var(--accent); flex: none; }
+.ai-progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-progress button {
+  flex: none; border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit;
+  background: var(--surface-hover); color: var(--text);
+}
+.ai-ask-step { font-size: .82rem; color: var(--text-dim); padding: 0 14px 8px 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-tool-undo {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent; color: inherit; font: inherit; font-size: .9em; cursor: pointer;
+}
+.ai-tool-undo:hover { background: var(--surface-hover); }
+.ai-tool-undone { margin-left: 8px; color: var(--text-dim); }
+.ai-stopped { color: var(--text-dim); font-style: italic; }
+.ai-send.stop { color: var(--text); }
+.agent-stop { margin-left: 6px; border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; }

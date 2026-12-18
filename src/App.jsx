@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom'
+import { publishNotes } from './lib/noteIndex'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import Sidebar from './components/Sidebar'
-import MatrixGlitch from './components/MatrixGlitch'
-import Starfield from './components/Starfield'
+import Decor from './components/Decor'
 import Loader from './components/Loader'
 import CommandPalette from './components/CommandPalette'
 import Login from './components/Login'
 import { useAuth } from './context/AuthContext'
 import { useLang } from './context/LanguageContext'
 import Home from './pages/Home'
-import Goals from './pages/Goals'
 import Habits from './pages/Habits'
 import Agents from './pages/Agents'
+import Diary from './pages/Diary'
+import { diaryDate } from './lib/diary'
 import Settings from './pages/Settings'
 import NotePage from './pages/NotePage'
 import { notesApi, isSupabaseConfigured } from './lib/store'
@@ -21,9 +22,11 @@ export default function App() {
   const [notes, setNotes] = useState([])
   const [sharedNotes, setSharedNotes] = useState([])
   const [booting, setBooting] = useState(true)
+  const [splash, setSplash] = useState(true)
   const [cmdk, setCmdk] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [pendingVoice, setPendingVoice] = useState(false)
+  const [pendingChat, setPendingChat] = useState(false)
   const { loading: authLoading, needsAuth, recovery } = useAuth()
   const { t } = useLang()
   const navigate = useNavigate()
@@ -31,6 +34,20 @@ export default function App() {
 
   // fecha o menu mobile ao trocar de página
   useEffect(() => { setNavOpen(false) }, [location.pathname])
+
+  // celular: sem barra no topo, o botão da sidebar some ao descer e volta ao subir
+  const burger = useRef(null)
+  const lastTop = useRef(0)
+  useEffect(() => { lastTop.current = 0; burger.current?.classList.remove('away', 'over') }, [location.pathname])
+  const onPageScroll = (e) => {
+    if (!burger.current || !e.target.matches?.('.panel, .editor-page')) return
+    const top = e.target.scrollTop
+    burger.current.classList.toggle('over', top > 8)
+    if (top < 40) burger.current.classList.remove('away')
+    else if (Math.abs(top - lastTop.current) > 5) burger.current.classList.toggle('away', top > lastTop.current)
+    else return
+    lastTop.current = top
+  }
 
 
   // gestos de borda (mobile):
@@ -42,7 +59,7 @@ export default function App() {
     const onStart = (e) => {
       const t = e.touches[0]
       if (t.clientX <= 28) edge = 'left'
-      else if (t.clientX >= window.innerWidth - 28) edge = 'right'
+      else if (t.clientX >= window.innerWidth - 28 && !e.target.closest?.('.habit-days')) edge = 'right' // lá o arrasto é dos dias
       else edge = null
       sx = t.clientX; sy = t.clientY; st = Date.now()
     }
@@ -65,9 +82,9 @@ export default function App() {
       const fast = dt < 500 && Math.abs(dx) > Math.abs(dy) * 1.5
       if (edge === 'left' && dx > 60 && fast) setNavOpen(true)
       else if (edge === 'right' && dx < -60 && fast) {
-        // dentro de uma nota: gesto direito refatora gravando a instrução
+        // dentro de uma nota: o gesto direito abre a IA já ouvindo
         if (window.location.pathname.startsWith('/note/')) {
-          window.dispatchEvent(new CustomEvent('nova:refactor-voice'))
+          window.dispatchEvent(new CustomEvent('nova:ai-ask', { detail: { voice: true } }))
         } else {
           navigate('/')
           setPendingVoice(true)
@@ -93,9 +110,9 @@ export default function App() {
         setCmdk((o) => !o)
       } else if ((e.metaKey || e.ctrlKey) && (e.key === 'j' || e.key === 'J')) {
         e.preventDefault()
-        // dentro de uma nota: refatora gravando a instrução; senão vai pra Home e grava
+        // dentro de uma nota: abre a IA já ouvindo; senão vai pra Home e grava
         if (window.location.pathname.startsWith('/note/')) {
-          window.dispatchEvent(new CustomEvent('nova:refactor-voice'))
+          window.dispatchEvent(new CustomEvent('nova:ai-ask', { detail: { voice: true } }))
         } else {
           navigate('/')
           setPendingVoice(true)
@@ -117,6 +134,14 @@ export default function App() {
     const t = setTimeout(() => setBooting(false), 950)
     return () => clearTimeout(t)
   }, [])
+
+  // pronto = sessão resolvida + tempo mínimo; o loader só desmonta depois do fade
+  const ready = !booting && !authLoading
+  useEffect(() => {
+    if (!ready) return
+    const t = setTimeout(() => setSplash(false), 350)
+    return () => clearTimeout(t)
+  }, [ready])
 
   // nota "fantasma" pra UI otimista (aparece na sidebar antes do banco responder)
   const optimisticNote = (id, extra = {}) => ({
@@ -163,9 +188,14 @@ export default function App() {
 
   // ordem manual da sidebar (campo position)
   const sortedNotes = useMemo(
-    () => [...notes].sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.updated_at < b.updated_at ? 1 : -1)),
+    () => notes.filter((n) => !diaryDate(n)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || (a.updated_at < b.updated_at ? 1 : -1)),
     [notes],
   )
+  // diário: dia -> nota
+  const diary = useMemo(() => new Map(notes.filter(diaryDate).map((n) => [diaryDate(n), n])), [notes])
+  // menções de página leem título, emoji e conteúdo atuais daqui
+  useEffect(() => publishNotes(notes, sharedNotes), [notes, sharedNotes])
+
   // mover/aninhar notas na árvore: updates = [{ id, parent_id, position }]
   const handleMoveNotes = useCallback(async (updates) => {
     const prevById = new Map(notes.map((n) => [n.id, n]))
@@ -185,34 +215,38 @@ export default function App() {
     await Promise.all(changed.map((u) => notesApi.update(u.id, { parent_id: u.parent_id ?? null, position: u.position })))
   }, [notes])
 
-  if (isSupabaseConfigured && authLoading) return <Loader />
-  if (needsAuth || recovery) return <Login />
+  const loader = splash && <Loader key="loader" leaving={ready} />
+  if (authLoading) return <>{loader}</>
+  if (needsAuth || recovery) return <>{loader}<Login /></>
 
   return (
-    <div className="app">
-      {booting && <Loader />}
-      {cmdk && <CommandPalette notes={notes} onNewNote={handleNewNote} onClose={() => setCmdk(false)} />}
-      <button className="burger" onClick={() => setNavOpen(true)} aria-label={t('app.openMenu')}><Menu size={26} /></button>
-      <Sidebar notes={sortedNotes} sharedNotes={sharedNotes} onNewNote={handleNewNote} onDeleteNote={handleDeleteNote} onMoveNotes={handleMoveNotes} onAddSubpage={handleAddSubpage} onSearch={() => setCmdk(true)} open={navOpen} onClose={() => setNavOpen(false)} />
-      <div className="main">
-        <Starfield />
-        {!isSupabaseConfigured && (
-          <div className="banner">
-            {t('app.localBannerPre')}<code>.env</code>{t('app.localBannerPost')}
+    <>
+      {loader}
+      <div className="app">
+        {cmdk && <CommandPalette notes={notes} onNewNote={handleNewNote} onChat={() => { navigate('/'); setPendingChat(true); setNavOpen(false) }} onVoice={() => { navigate('/'); setPendingVoice(true); setNavOpen(false) }} onClose={() => setCmdk(false)} />}
+        <button ref={burger} className="burger" onClick={() => setNavOpen(true)} aria-label={t('app.openMenu')}><Menu size={26} /></button>
+        <Sidebar notes={sortedNotes} diary={diary} sharedNotes={sharedNotes} onNewNote={handleNewNote} onDeleteNote={handleDeleteNote} onMoveNotes={handleMoveNotes} onAddSubpage={handleAddSubpage} onSearch={() => setCmdk(true)} open={navOpen} onClose={() => setNavOpen(false)} />
+        <div className="main" onScrollCapture={onPageScroll}>
+          <Decor />
+          {!isSupabaseConfigured && (
+            <div className="banner">
+              {t('app.localBannerPre')}<code>.env</code>{t('app.localBannerPost')}
+            </div>
+          )}
+          <div className="page-enter" key={`page-${location.pathname}`}>
+            <Routes>
+              <Route path="/" element={<Home onNewNote={handleNewNote} onRefresh={refresh} pendingVoice={pendingVoice} onVoiceConsumed={() => setPendingVoice(false)} pendingChat={pendingChat} onChatConsumed={() => setPendingChat(false)} />} />
+              {/* página antiga: quem tiver o link salvo cai no início */}
+              <Route path="/goals" element={<Navigate to="/" replace />} />
+              <Route path="/habits" element={<Habits />} />
+              <Route path="/diary/:day" element={<Diary />} />
+              <Route path="/agents" element={<Agents />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/note/:id" element={<NotePage onChanged={refresh} onDeleted={handleDeleted} />} />
+            </Routes>
           </div>
-        )}
-        <div className="page-enter" key={`page-${location.pathname}`}>
-          <Routes>
-            <Route path="/" element={<Home onNewNote={handleNewNote} onRefresh={refresh} pendingVoice={pendingVoice} onVoiceConsumed={() => setPendingVoice(false)} />} />
-            <Route path="/goals" element={<Goals />} />
-            <Route path="/habits" element={<Habits />} />
-            <Route path="/agents" element={<Agents />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/note/:id" element={<NotePage onChanged={refresh} onDeleted={handleDeleted} />} />
-          </Routes>
         </div>
-        {location.pathname !== '/' && <MatrixGlitch key={`glitch-${location.pathname}`} />}
       </div>
-    </div>
+    </>
   )
 }

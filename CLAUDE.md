@@ -1,6 +1,6 @@
 # NOVA (nova-notes)
 
-"Segundo cérebro" pessoal: notas estilo Notion, metas e hábitos, com chat de IA
+"Segundo cérebro" pessoal: notas estilo Notion e hábitos, com chat de IA
 que lê/cria notas, controle por voz e lembretes por push. Multiusuário
 (Supabase + RLS), uso diário do Gabriel e peça de portfólio. No ar em
 https://novanotes.lauxen.dev. Detalhes de features no `README.md` (em inglês).
@@ -14,11 +14,12 @@ https://novanotes.lauxen.dev. Detalhes de features no `README.md` (em inglês).
 
 ## Estrutura
 - `src/lib/ai.js` — camada multi-provedor (Claude/Groq/Cerebras/Gemini/OpenAI) com fallback; listas de modelos `CLAUDE_MODELS`/`OPENAI_MODELS`.
-- `src/lib/agent.js` — agente do chat da Home: loop de tool calling com streaming (busca/lê/cria notas, metas, hábitos).
+- `src/lib/agent.js` — o agente único da IA (chat da Home, campo "Pedir à IA" da nota, voz no modo IA, "Testar" de Agentes): loop de tool calling com streaming; busca/lê/cria/edita notas, cria hábitos e pesquisa na web (`web_search`/`web_fetch` do próprio Claude). `agentSteps.js` dá o texto do progresso.
+- `src/lib/youtube.js` + `src/components/YouTube.jsx` — cartão de vídeo do YouTube (nó `youtube`, oEmbed, colar, `/vídeo`).
 - `src/lib/store.js` — camada de dados única (`notesApi`, `habitsApi`…) para Supabase **ou** armazenamento local.
 - `src/lib/supabase.js` — cliente; sem env válida o app roda 100% local.
 - `src/lib/recorder.js`, `push.js`, `tree.js`, `i18n.js` — voz, Web Push, árvore de subpáginas, PT/EN.
-- `src/components/` (Editor, slashCommands, JarvisCore, AiChat, Sidebar…), `src/pages/` (Home, NotePage, Goals, Habits, Agents, Settings), `src/styles/*.css`, `src/theme/palette.js`.
+- `src/components/` (Editor, slashCommands, JarvisCore, AiChat, Sidebar…), `src/pages/` (Home, NotePage, Habits, Agents, Settings), `src/styles/*.css`, `src/theme/palette.js`.
 - `api/transcribe.js` — proxy Groq Whisper; `api/generate.js` — proxy de texto (Groq, fallback Gemini).
 - `supabase_schema.sql` — schema + RLS + storage (idempotente); `supabase/functions/send-reminders/` — Edge Function de push.
 - `mcp/` — servidor MCP (Node) para o Claude criar/editar notas; ver `mcp/README.md`.
@@ -53,12 +54,22 @@ https://novanotes.lauxen.dev. Detalhes de features no `README.md` (em inglês).
 ## Armadilhas e decisões
 - Claude roda **no navegador** com `dangerouslyAllowBrowser: true` (`ai.js`, `agent.js`) — de propósito: a chave é do próprio usuário. Não mover para env do servidor sem alinhar.
 - Claude: thinking conta no `max_tokens` → `CLAUDE_MAX_TOKENS = 16000`. Há fallback de recusa no lado do servidor (ver README).
+- Com chave do Claude, nota/voz/chat vão sempre pelo agente (`runAgent`), sem cair calado em outro provedor se o Claude falhar; sem chave, a nota usa `generateNote` como antes e pedido que precisa de internet avisa (`needsWeb`). Reescrever trecho (barra/menu do bloco) e transcrição continuam no provedor escolhido.
+- Pesquisa na web custa por busca (US$ 10/1.000): `WEB_SEARCHES` em `agent.js` limita por pedido. Links externos da resposta só ficam se vieram dos resultados, do pedido ou das notas; vídeo só vira cartão se o oEmbed confirma.
+- `edit_note` só escreve se a nota tem o mesmo `updated_at` de quando o agente a leu; o desfazer do chat também confere isso.
+- Vídeo do YouTube é salvo como link Markdown `[▶ Título · Canal](https://www.youtube.com/watch?v=ID)` (legível no iOS e no MCP); o parser do editor transforma de volta em cartão.
 - `npm:web-push` não roda no edge runtime do Supabase: VAPID (JWT ES256, ECDH+HKDF+aes128gcm) foi implementado à mão com Web Crypto.
 - `.env*` inteiro está no `.gitignore`; o `.env.example` continua versionado porque entrou antes da regra (editar com `git add -f`).
 - iOS: altura com `100vh` em vez de `100%` (gap no queixo); app `position: fixed; inset: 0`.
 - Erro de cota da IA tem mensagem amigável; fallback automático entre provedores quando um bate no rate limit.
 - README lista Claude/Groq/Cerebras/Gemini, mas OpenAI (GPT-6) também foi adicionado depois.
 - `supabase/.temp/` está versionado e o Supabase CLI o altera (`cli-latest`); não commitar essas mudanças por engano.
+
+- Objetivos saíram do web em 17/12/2026. As colunas `is_goal`, `progress` e `done` de `notes` continuam no banco (o app iOS e o MCP ainda usam); notas que eram objetivo aparecem como notas comuns.
+
+- Diário: cada dia é uma nota comum marcada com a tag `diary:AAAA-MM-DD`, escondida na interface (`src/lib/diary.js`). Sem coluna nova no banco; a nota só é criada quando se escreve (`/diary/:dia` abre um rascunho). Trocar as tags por fora (MCP) tira a nota do diário.
+- Google Agenda: só leitura, pelo endereço secreto iCal (guardado no user metadata, como as chaves de IA). `api/calendar.js` lê e expande as repetições; no `npm run dev` quem atende é o plugin do `vite.config.js`. Sem OAuth de propósito: o app é multiusuário e o escopo do Google exige verificação.
+- O Supabase mudou de projeto: o atual é o do `.env`. O link do CLI em `supabase/.temp/` ainda aponta para o antigo: rodar `supabase link` antes de qualquer `functions deploy`.
 
 ## Projetos relacionados
 - `ios/` (app nativo, mesmo Supabase e mesmo agente).

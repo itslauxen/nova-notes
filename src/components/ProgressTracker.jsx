@@ -3,8 +3,8 @@ import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react'
 import { useLang } from '../context/LanguageContext'
 
 // Nó customizado: grade de checkboxes (1 por dia) para acompanhar um
-// hábito/objetivo diário. Guarda quantos dias (count) e quais foram
-// marcados (done = string de 0/1). Conta para o progresso do objetivo.
+// hábito diário. Guarda quantos dias (count) e quais foram
+// marcados (done = string de 0/1).
 
 function TrackerView({ node, updateAttributes }) {
   const { t } = useLang()

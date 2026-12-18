@@ -4,6 +4,10 @@
   --radius: 14px;
   --radius-sm: 9px;
   --sidebar-w: 270px;
+  /* curvas do app: entrar desacelera, sair acelera, back passa um pouco e volta */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-back: cubic-bezier(0.34, 1.45, 0.64, 1);
   --sat: env(safe-area-inset-top, 0px);
   color-scheme: dark;
 }
@@ -79,3 +83,12 @@ a:hover {
   text-decoration: underline;
 }
 
+/* só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

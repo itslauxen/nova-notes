@@ -1,0 +1,343 @@
+/* ---------- ferramentas do cabeçalho da nota: busca, ditado e IA ---------- */
+
+/* lupa que vira campo: fica no canto da linha de botões e, aberta, acompanha a rolagem */
+.find {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  padding-right: 38px; /* o último lugar da linha é do "…" */
+  --spring: linear(0, 0.061, 0.198, 0.365, 0.528, 0.672, 0.79, 0.879, 0.942, 0.984, 1.01, 1.023, 1.028, 1.028, 1.024, 1.02, 1.015, 1.011, 1.007, 1);
+  --spring-ms: 421ms;
+}
+.find.open {
+  position: sticky;
+  top: 6px;
+}
+.find-box {
+  position: relative;
+  top: 9px;
+  display: flex;
+  align-items: center;
+  width: 32px;
+  max-width: 100%;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  transition:
+    width 0.22s var(--ease-out),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.find:not(.open) .find-box:hover {
+  background: var(--surface-hover);
+}
+.find.open .find-box {
+  width: 340px;
+  border-radius: 10px;
+  background: var(--float-bg);
+  box-shadow:
+    var(--float-shadow),
+    inset 0 0 0 1px var(--accent);
+  transition:
+    width var(--spring-ms) var(--spring),
+    background 0.1s ease,
+    box-shadow 0.25s ease;
+}
+.find-icon {
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  color: var(--text-faint);
+  opacity: 0.8;
+}
+.find-icon:hover {
+  opacity: 1;
+}
+.find.open .find-icon {
+  color: var(--accent);
+  opacity: 1;
+}
+.find.open .find-icon svg {
+  animation: find-spin var(--spring-ms) var(--spring);
+}
+@keyframes find-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+.find-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 14px;
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .find-box input {
+    font-size: 16px; /* menor que isso o iPhone dá zoom */
+  }
+}
+.find-count {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.find-count.none {
+  color: var(--danger, #ff6b78);
+}
+.find-btn {
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--text-dim);
+}
+.find-btn:last-child {
+  margin-right: 4px;
+}
+.find-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.find-btn:disabled {
+  opacity: 0.35;
+}
+.find-box :is(input, .find-count, .find-btn) {
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+.find.open :is(input, .find-count, .find-btn) {
+  opacity: 1;
+  transition: opacity 0.2s ease 0.08s;
+}
+.find.open .find-btn:disabled {
+  opacity: 0.35;
+}
+.find button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* a lupa fica entre os botões de escrever e o "…" */
+.title-controls {
+  position: relative;
+}
+.title-controls .head-more {
+  margin-left: 38px;
+}
+.find-hit {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.find-hit.now {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.find-title > .toggle > .toggle-head .toggle-title {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.find-title.now > .toggle > .toggle-head .toggle-title {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.find-open > .toggle > .toggle-body-wrap {
+  grid-template-rows: 1fr;
+}
+
+.meta-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+/* interruptor do espaço: ditado | IA. O fundo (.space-pop) cresce e vira a explicação do
+   modo ativo; o interruptor fica parado no canto */
+.space-mode {
+  position: relative;
+  z-index: 40;
+  width: 68px;
+  height: 32px;
+}
+.space-pop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transition:
+    width 0.3s var(--ease-out),
+    border-radius 0.3s var(--ease-out),
+    background 0.2s ease,
+    box-shadow 0.3s ease;
+}
+.space-head {
+  position: relative;
+  height: 32px;
+}
+.space-head b {
+  position: absolute;
+  left: 13px;
+  top: 2px;
+  line-height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+}
+.space-seg {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+}
+.space-seg::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 0.28s var(--ease-out);
+}
+.space-mode.ai .space-seg::before {
+  transform: translateX(100%);
+}
+.space-seg button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-faint);
+  transition: color 0.15s;
+}
+.space-seg button:hover {
+  color: var(--text-dim);
+}
+.space-seg button[aria-pressed="true"] {
+  color: var(--accent-strong);
+}
+.space-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.space-tip {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--ease-out);
+}
+.space-tip p {
+  overflow: hidden;
+  width: 236px; /* fixo: o texto não se rearranja enquanto o fundo cresce */
+  margin: 0;
+  padding: 0 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.space-tip p::before {
+  content: "";
+  display: block;
+  height: 5px;
+}
+.space-tip p::after {
+  content: "";
+  display: block;
+  height: 11px;
+}
+.space-tip kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.space-head b,
+.space-tip p {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+/* aberto */
+.space-mode.peek .space-pop {
+  width: 236px;
+  border-radius: 12px;
+  background: var(--float-bg);
+  box-shadow: var(--float-shadow);
+}
+.space-mode.peek .space-tip {
+  grid-template-rows: 1fr;
+}
+.space-mode.peek :is(.space-head b, .space-tip p) {
+  opacity: 1;
+  transition: opacity 0.2s ease 0.1s;
+  animation: space-swap 0.24s var(--ease-out);
+}
+@media (hover: hover) {
+  .space-mode:is(:hover, :has(button:focus-visible)) .space-pop {
+    width: 236px;
+    border-radius: 12px;
+    background: var(--float-bg);
+    box-shadow: var(--float-shadow);
+    transition-delay: 0.12s;
+  }
+  .space-mode:is(:hover, :has(button:focus-visible)) .space-tip {
+    grid-template-rows: 1fr;
+    transition-delay: 0.12s;
+  }
+  .space-mode:is(:hover, :has(button:focus-visible)) :is(.space-head b, .space-tip p) {
+    opacity: 1;
+    transition: opacity 0.2s ease 0.22s;
+    animation: space-swap 0.24s var(--ease-out);
+  }
+}
+/* trocou o modo: o texto novo entra no lugar do outro */
+@keyframes space-swap {
+  from {
+    translate: 0 5px;
+    filter: blur(3px);
+  }
+}
+.space-mode:has(button:disabled) {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* partículas do checkbox marcado (lib/checkBurst) */
+.check-dots {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+}
+.check-dots i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .find-box,
+  .find-box *,
+  .space-pop,
+  .space-tip,
+  .space-seg::before,
+  .space-mode b,
+  .space-mode p {
+    transition: none !important;
+    animation: none !important;
+  }
+}

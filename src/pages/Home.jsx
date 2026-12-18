@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
-import { ArrowRight, Target, CalendarCheck, Mic, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarCheck, Mic, Loader2, Sparkles } from "lucide-react";
 import JarvisCore from "../components/JarvisCore";
 import VoiceCore from "../components/VoiceCore";
 import AiChat from "../components/AiChat";
@@ -39,6 +39,8 @@ export default function Home({
   onRefresh,
   pendingVoice,
   onVoiceConsumed,
+  pendingChat,
+  onChatConsumed,
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -551,10 +553,21 @@ export default function Home({
   useEffect(() => {
     if (pendingVoice) {
       onVoiceConsumed?.();
-      if (recState === "idle") startRecording();
+      if (chat === "on") closeChat(); // o chat esconde a bolinha de voz
+      // a ref (e não só o estado) evita gravar duas vezes se o efeito repetir
+      if (recState === "idle" && voiceOrbiting.current) startRecording();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingVoice]);
+
+  // busca global: mesmo caminho, para o chat com a IA
+  useEffect(() => {
+    if (pendingChat) {
+      onChatConsumed?.();
+      if (aiOrbiting.current) openChat();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingChat]);
 
   // limpeza ao desmontar
   useEffect(() => {
@@ -681,10 +694,6 @@ export default function Home({
         <h1 className="home-title glitch" data-text="NOVA">NOVA</h1>
         <p className="home-sub">{t("home.sub")}</p>
         <div className="home-actions">
-          <button className="btn-neon clear" onClick={() => navigate("/goals")}>
-            <Target size={16} style={{ verticalAlign: "middle" }} />{" "}
-            {t("home.myGoals")}
-          </button>
           <button className="btn-neon outline" onClick={onNewNote}>
             {t("nav.newNote")}
             <span className="btn-arrow">

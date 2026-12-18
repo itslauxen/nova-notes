@@ -97,7 +97,10 @@
   grid-template-rows: 1fr;
 }
 .toggle-body {
-  overflow: hidden;
+  /* só corta na altura: o divisor precisa passar do recuo na horizontal */
+  overflow-x: visible;
+  overflow-y: clip;
+  display: flow-root;
   min-height: 0;
 }
 .toggle.open .toggle-body {

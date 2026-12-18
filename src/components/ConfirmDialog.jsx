@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useLang } from '../context/LanguageContext'
+import Modal from './Modal'
 
 // Modal de confirmação. Enter confirma, Esc cancela.
 export default function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }) {
@@ -9,24 +9,21 @@ export default function ConfirmDialog({ title, message, confirmLabel, onConfirm,
   const confirmText = confirmLabel ?? t('common.delete')
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); onConfirm() }
-      else if (e.key === 'Escape') { e.preventDefault(); onCancel() }
+      // com um botão focado, o Enter já é o clique dele (no Cancelar, cancela)
+      if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); onConfirm() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onConfirm, onCancel])
+  }, [onConfirm])
 
-  return createPortal(
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-title">{titleText}</div>
-        {message && <div className="modal-msg">{message}</div>}
-        <div className="modal-actions">
-          <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
-          <button className="btn-danger" onClick={onConfirm} autoFocus>{confirmText}</button>
-        </div>
+  return (
+    <Modal onClose={onCancel} label={titleText}>
+      <div className="modal-title">{titleText}</div>
+      {message && <div className="modal-msg">{message}</div>}
+      <div className="modal-actions">
+        <button className="btn-ghost" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className="btn-danger" onClick={onConfirm} autoFocus>{confirmText}</button>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }

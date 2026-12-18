@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { marked } from 'marked'
-import { ArrowUp, X, RotateCcw, Sparkles, Loader2, Check, AlertCircle, Mic, Square } from 'lucide-react'
-import { runAgent, agentErrorMessage } from '../lib/agent'
+import { ArrowUp, X, RotateCcw, Sparkles, Loader2, Check, AlertCircle, Mic, Square, Undo2 } from 'lucide-react'
+import { runAgent, agentErrorMessage, undoEdit } from '../lib/agent'
+import { stepLabel } from '../lib/agentSteps'
 import { useLang } from '../context/LanguageContext'
 import { toast } from '../lib/toast'
 import { recordVoice } from '../lib/recorder'
@@ -13,35 +14,19 @@ import { mirage } from 'ldrs'
 mirage.register() // <l-mirage>: loader de "pensando" do chat
 
 // conversa da sessão: vive na memória enquanto a aba está aberta (sair do modo chat não apaga)
-const session = { history: [], messages: [] }
+const session = { history: [], messages: [], seen: {} }
 
-// markdown da resposta; o HTML cru é escapado antes (só a formatação Markdown vira HTML)
-const render = (md) => marked.parse(String(md || '').replace(/</g, '&lt;'), { async: false, gfm: true, breaks: true })
+// markdown da resposta; o HTML cru é escapado antes (só a formatação Markdown vira HTML).
+// Uma linha que é só um vídeo do YouTube vira um cartãozinho com a capa.
+const VIDEO = /<p><a href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})">▶ ([^<]*)<\/a><\/p>/g
+const render = (md) =>
+  marked
+    .parse(String(md || '').replace(/</g, '&lt;'), { async: false, gfm: true, breaks: true })
+    .replace(VIDEO, (_, id, label) => `<p><a class="yt-chip" href="https://www.youtube.com/watch?v=${id}"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span>${label}</span></a></p>`)
 
-function toolLabel(t, name, input = {}, result) {
-  switch (name) {
-    case 'search_notes':
-      return input.tag && !input.query
-        ? t('chat.tool.searchTag', { tag: input.tag })
-        : t('chat.tool.search', { q: input.query || '' })
-    case 'get_note':
-      return result?.title ? t('chat.tool.readNamed', { title: result.title }) : t('chat.tool.read')
-    case 'list_notes':
-      return t('chat.tool.listNotes')
-    case 'list_tags':
-      return t('chat.tool.listTags')
-    case 'list_habits':
-      return t('chat.tool.listHabits')
-    case 'create_note':
-      return t(result ? 'chat.tool.createdNote' : 'chat.tool.creatingNote', { title: input.title || '' })
-    case 'create_goal':
-      return t(result ? 'chat.tool.createdGoal' : 'chat.tool.creatingGoal', { title: input.title || '' })
-    case 'create_habit':
-      return t(result ? 'chat.tool.createdHabit' : 'chat.tool.creatingHabit', { title: input.name || '' })
-    default:
-      return name
-  }
-}
+const toolLabel = stepLabel
+
+const popupOpen = () => !!document.querySelector('.cmdk, .modal, .card-menu.floating')
 
 export default function AiChat({ leaving, userName, onClose, onChanged }) {
   const { t, lang } = useLang()
@@ -49,6 +34,7 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
   const [messages, setMessages] = useState(session.messages)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const halt = useRef(null) // AbortController do pedido em andamento
   const listRef = useRef(null)
   const inputRef = useRef(null)
   // microfone: grava -> transcreve -> o texto cai no campo pra revisar e enviar
@@ -58,9 +44,12 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
   const [accent] = useState(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a855f7')
   useEffect(() => () => recRef.current?.stop(), []) // saiu do chat gravando: para
 
+  // com a busca ou um popup na frente, o chat não puxa o foco
+  const focusInput = () => { if (!popupOpen()) inputRef.current?.focus() }
+
   useEffect(() => { session.messages = messages }, [messages])
   useEffect(() => {
-    const id = setTimeout(() => inputRef.current?.focus(), 380) // depois da animação de abrir
+    const id = setTimeout(() => focusInput(), 380) // depois da animação de abrir
     return () => clearTimeout(id)
   }, [])
   // rola pro fim a cada mudança
@@ -70,7 +59,7 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
   }, [messages])
   // Esc fecha o modo chat
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !popupOpen()) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
@@ -89,12 +78,15 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
     setInput('')
     setBusy(true)
     setMessages((ms) => [...ms, { role: 'user', text: q }, { role: 'assistant', text: '', tools: [] }])
+    const ctl = (halt.current = new AbortController())
     try {
-      const { created } = await runAgent({
+      const { created, edited, answer } = await runAgent({
         history: session.history,
         userText: q,
         userName,
         lang,
+        seen: session.seen,
+        signal: ctl.signal,
         on: {
           text: (d) => patchLast((m) => ({ ...m, text: m.text + d })),
           toolStart: ({ id, name, input }) =>
@@ -106,17 +98,38 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
             })),
         },
       })
-      if (created.length) onChanged?.() // atualiza a barra lateral
+      // a resposta final já limpa (links só dos resultados, fontes, vídeos conferidos)
+      if (answer) patchLast((m) => ({ ...m, text: answer }))
+      if (created.length || edited.length) onChanged?.() // atualiza a barra lateral
     } catch (e) {
-      toast(agentErrorMessage(e, t))
+      if (e?.code === 'ABORTED') patchLast((m) => ({ ...m, stopped: true }))
+      else toast(agentErrorMessage(e, t))
       // resposta que não chegou a ter conteúdo some da conversa (o erro vai pro toast)
       setMessages((ms) => {
         const last = ms[ms.length - 1]
-        return last && !last.text && !last.tools?.length ? ms.slice(0, -1) : ms
+        return last && !last.text && !last.tools?.length && !last.stopped ? ms.slice(0, -1) : ms
       })
     } finally {
+      if (halt.current === ctl) halt.current = null
       setBusy(false)
-      inputRef.current?.focus()
+      focusInput()
+    }
+  }
+  const stop = () => halt.current?.abort()
+  useEffect(() => () => halt.current?.abort(), []) // saiu do chat: o pedido para
+
+  // desfaz uma edição que o agente fez numa nota
+  const patchTool = (id, patch) =>
+    setMessages((ms) => ms.map((m) => (m.tools?.some((x) => x.id === id) ? { ...m, tools: m.tools.map((x) => (x.id === id ? { ...x, ...patch } : x)) } : m)))
+  const undo = async (x) => {
+    try {
+      await undoEdit(x.result.undo)
+      patchTool(x.id, { undone: true })
+      delete session.seen[x.result.undo.id]
+      onChanged?.()
+      toast(t('chat.undone', { title: x.result.title || '' }), { type: 'info' })
+    } catch (e) {
+      toast(e?.code === 'CHANGED' ? t('chat.undoChanged') : e.message || t('chat.failed'))
     }
   }
 
@@ -145,7 +158,7 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
     } finally {
       recRef.current = null
       setMic('idle')
-      setTimeout(() => inputRef.current?.focus(), 0)
+      setTimeout(() => focusInput(), 0)
     }
   }
 
@@ -153,7 +166,7 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
     if (busy) return
     session.history = []
     setMessages([])
-    inputRef.current?.focus()
+    focusInput()
   }
 
   // links internos (/note/…, /habits) navegam pelo router
@@ -209,10 +222,15 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
                       {m.tools.map((x) => (
                         <li key={x.id} className={'ai-tool ' + x.status}>
                           {x.status === 'run' ? <Loader2 size={13} className="voice-spin" /> : x.status === 'ok' ? <Check size={13} /> : <AlertCircle size={13} />}
-                          {x.result?.link && x.status === 'ok' && x.name.startsWith('create_') ? (
+                          {x.result?.link && x.status === 'ok' && /^(create|edit)_/.test(x.name) ? (
                             <a href={x.result.link}>{toolLabel(t, x.name, x.input, x.result)}</a>
                           ) : (
                             <span>{toolLabel(t, x.name, x.input, x.status === 'run' ? null : x.result)}</span>
+                          )}
+                          {x.result?.undo && x.status === 'ok' && (
+                            x.undone ? <span className="ai-tool-undone">{t('chat.undoneShort')}</span> : (
+                              <button type="button" className="ai-tool-undo" onClick={() => undo(x)} disabled={busy}><Undo2 size={13} /> {t('chat.undo')}</button>
+                            )
                           )}
                         </li>
                       ))}
@@ -220,6 +238,8 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
                   )}
                   {m.text ? (
                     <div className="ai-md" dangerouslySetInnerHTML={{ __html: render(m.text) }} />
+                  ) : m.stopped ? (
+                    <p className="ai-stopped">{t('chat.stopped')}</p>
                   ) : busy && i === messages.length - 1 ? (
                     <div className="ai-thinking"><l-mirage size="44" speed="2.5" color={accent}></l-mirage></div>
                   ) : null}
@@ -272,9 +292,15 @@ export default function AiChat({ leaving, userName, onClose, onChanged }) {
         >
           {mic === 'recording' ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}
         </button>
-        <button type="submit" className="btn-arrow ai-send" disabled={busy || mic !== 'idle' || !input.trim()} aria-label={t('chat.send')}>
-          {busy ? <Loader2 size={16} className="voice-spin" /> : <ArrowUp size={16} />}
-        </button>
+        {busy ? (
+          <button type="button" className="btn-arrow ai-send stop" onClick={stop} aria-label={t('chat.stop')} title={t('chat.stop')}>
+            <Square size={12} fill="currentColor" />
+          </button>
+        ) : (
+          <button type="submit" className="btn-arrow ai-send" disabled={mic !== 'idle' || !input.trim()} aria-label={t('chat.send')}>
+            <ArrowUp size={16} />
+          </button>
+        )}
       </form>
     </div>
   )

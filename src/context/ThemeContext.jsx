@@ -8,6 +8,8 @@ const defaults = {
   color: '#a855f7', // violeta matrix
   mode: 'dark',
   font: 'space',
+  frame: 'matrix', // moldura animada (lib/frames.js)
+  stars: true, // fundo de estrelas
 }
 
 function load() {
@@ -46,6 +48,8 @@ export function ThemeProvider({ children }) {
       setMode: (mode) => setSettings((s) => ({ ...s, mode })),
       toggleMode: () => setSettings((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })),
       setFont: (font) => setSettings((s) => ({ ...s, font })),
+      setFrame: (frame) => setSettings((s) => ({ ...s, frame })),
+      setStars: (stars) => setSettings((s) => ({ ...s, stars })),
     }),
     [settings],
   )

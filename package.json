@@ -29,13 +29,13 @@
     "@tiptap/starter-kit": "^2.6.6",
     "@tiptap/suggestion": "^2.6.6",
     "gsap": "^3.12.5",
+    "ical.js": "^2.2.1",
     "ldrs": "^1.1.9",
     "lucide-react": "^0.441.0",
     "marked": "^14.1.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.2",
-    "tiptap-extension-global-drag-handle": "^0.1.18",
     "tiptap-markdown": "^0.8.10"
   },
   "devDependencies": {

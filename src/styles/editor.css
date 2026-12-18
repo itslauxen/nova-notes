@@ -27,37 +27,31 @@
     transform: rotate(360deg);
   }
 }
-.editor-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 46px;
-  position: sticky;
-  top: 0;
-  background: color-mix(in srgb, var(--bg) 40%, transparent);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
-  z-index: 2;
-  border-bottom: 1px solid var(--border);
-}
-.editor-head .spacer {
-  flex: 1;
-}
 .editor-body {
   max-width: 760px;
   margin: 0 auto;
-  padding: 40px 24px 120px;
+  padding: 48px 24px 120px;
+}
+/* título + aviso de salvamento. --line: altura da 1ª linha */
+.title-row {
+  --title: 40px;
+  --line: calc(var(--title) * var(--note-fs, 1) * 1.15);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  cursor: text;
 }
 .title-input {
-  width: 100%;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
   color: var(--text);
-  font-size: calc(40px * var(--note-fs, 1));
+  font-size: calc(var(--title) * var(--note-fs, 1));
   font-weight: 700;
   line-height: 1.15;
-  margin-bottom: 18px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -87,22 +81,6 @@
      sem mexer na posição do texto: padding empurra o texto de volta */
   padding-left: 28px;
   margin-left: -28px;
-}
-/* texto novo aparecendo depois de refatorar */
-.ProseMirror.refactor-in {
-  animation: refactor-in 0.55s ease;
-}
-@keyframes refactor-in {
-  from {
-    opacity: 0.15;
-    filter: blur(3px);
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
 }
 .ProseMirror > * + * {
   margin-top: 0.75em;
@@ -264,39 +242,58 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* checkbox neon na cor primária */
+/* checkbox: squircle discreto; o check é um traço centrado pela própria máscara */
 .ProseMirror ul[data-type="taskList"] li input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
+  flex: 0 0 auto;
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 1.6px solid var(--accent);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 50%, var(--border-strong));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
   cursor: pointer;
   position: relative;
   transition:
     background 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.15s ease,
+    transform 0.12s var(--ease-out);
+}
+@supports (corner-shape: squircle) {
+  .ProseMirror ul[data-type="taskList"] li input[type="checkbox"] {
+    border-radius: 9px;
+    corner-shape: squircle;
+  }
 }
 .ProseMirror ul[data-type="taskList"] li input[type="checkbox"]:hover {
-  box-shadow: 0 0 9px var(--accent-glow);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.ProseMirror ul[data-type="taskList"] li input[type="checkbox"]:active {
+  transform: scale(0.9);
 }
 .ProseMirror ul[data-type="taskList"] li input[type="checkbox"]:checked {
-  background: var(--accent);
-  box-shadow: 0 0 11px var(--accent-glow);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 88%, var(--bg));
 }
-.ProseMirror ul[data-type="taskList"] li input[type="checkbox"]:checked::after {
+.ProseMirror ul[data-type="taskList"] li input[type="checkbox"]::after {
   content: "";
   position: absolute;
-  left: 5px;
-  top: 1.5px;
-  width: 4.5px;
-  height: 9px;
-  border: solid var(--bg);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  inset: -1.5px; /* cobre a borda: o centro da máscara é o centro da caixa */
+  background: var(--accent-contrast, var(--bg));
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.6 6.3 5 8.6l4.4-5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--check) center / 10px 10px no-repeat;
+  mask: var(--check) center / 10px 10px no-repeat;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.12s ease,
+    transform 0.18s var(--ease-out);
+}
+.ProseMirror ul[data-type="taskList"] li input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: none;
 }
 /* no modo leitura, o texto do to-do é clicável (marca o checkbox) */
 .ProseMirror[contenteditable="false"] ul[data-type="taskList"] li > div {
@@ -311,16 +308,16 @@
 .ProseMirror hr {
   border: none;
   border-top: 1px solid var(--border);
-  margin: 1.5em 0;
+  margin: 1.5em 0 1.5em calc(-1 * var(--out, 0px)); /* --out: recuo a anular (FullDivider.js) */
 }
 
-/* tabelas */
+/* tabelas: uma moldura só, linhas finas e cabeçalho discreto */
 .ProseMirror .tableWrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  margin: 0.8em 0;
+  margin: 1em 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   /* dica visual de que rola na horizontal */
   background:
     linear-gradient(to right, var(--bg-elev) 30%, transparent),
@@ -338,27 +335,34 @@
 }
 .ProseMirror table {
   border-collapse: collapse;
+  border-style: hidden; /* a moldura é do wrapper: sem borda dobrada nas pontas */
   width: 100%;
   margin: 0;
   table-layout: fixed;
+  font-size: 0.95em;
 }
 .ProseMirror th,
 .ProseMirror td {
-  border: 1px solid var(--border);
-  padding: 9px 13px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-left-color: color-mix(in srgb, var(--border) 35%, transparent);
+  border-right-color: color-mix(in srgb, var(--border) 35%, transparent);
+  padding: 10px 14px;
   vertical-align: top;
   position: relative;
   min-width: 64px;
   line-height: 1.5;
+  transition: background 0.12s ease;
 }
 .ProseMirror th {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  font-size: 0.9em;
   font-weight: 600;
   text-align: left;
-  color: var(--text);
+  color: var(--text-dim);
+  border-bottom-color: var(--border-strong);
 }
-.ProseMirror tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
+.ProseMirror tbody tr:hover td {
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
 }
 .ProseMirror .selectedCell:after {
   content: "";
@@ -369,10 +373,11 @@
 }
 .ProseMirror .column-resize-handle {
   position: absolute;
-  right: -2px;
+  right: -1.5px;
   top: 0;
   bottom: 0;
-  width: 4px;
+  width: 3px;
+  border-radius: 2px;
   background: var(--accent);
   cursor: col-resize;
 }

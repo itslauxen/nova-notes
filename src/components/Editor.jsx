@@ -13,21 +13,35 @@ import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
 import TableCell from '@tiptap/extension-table-cell'
 import { Markdown } from 'tiptap-markdown'
-import GlobalDragHandle from 'tiptap-extension-global-drag-handle'
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { CellSelection } from '@tiptap/pm/tables'
-import { Copy, Check, Bold as BoldIcon, Italic as ItalicIcon, Underline as UnderlineIcon, Link2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { Copy, Check, ChevronDown, Link2, Sparkles } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { SlashCommands } from './slashCommands'
+import { Dictation } from './Dictation'
+import { Find } from './Find'
+import { checkBurst } from '../lib/checkBurst'
 import { ProgressTracker } from './ProgressTracker'
 import { Collapsible } from './Collapsible'
 import { SmartDropcursor } from './SmartDropcursor'
+import { BlockDrag } from './BlockDrag'
+import { FullDivider } from './FullDivider'
+import TableControls from './TableControls'
 import { NovaImage } from './NovaImage'
 import { Reminder } from './Reminder'
-import BlockHandleMenu from './BlockHandleMenu'
+import { PageMention } from './PageMention'
+import { marquee } from '../lib/marquee'
+import BlockHandleMenu, { FORMATS, toHref } from './BlockHandleMenu'
+import { HeldRange } from './HeldRange'
+import { AiSlot } from './AiSlot'
+import { YouTube, VideoDialog, insertVideo } from './YouTube'
+import { LinkPreview, PreviewDialog, insertPreview } from './LinkPreview'
 import { useLang } from '../context/LanguageContext'
+
+// segurar espaço para ditar só existe com teclado físico
+const canHold = window.matchMedia('(pointer: fine)').matches
 
 // Garante sempre um parágrafo vazio no fim do documento, pra dar pra clicar
 // abaixo de blocos (tabela, código, toggle…) e digitar uma nova linha.
@@ -154,6 +168,7 @@ const CheckTaskItem = TaskItem.extend({
         const cur = state.doc.nodeAt(pos)
         if (!cur) return
         view.dispatch(state.tr.setNodeMarkup(pos, undefined, { ...cur.attrs, checked }))
+        if (checked) checkBurst(checkbox)
       }
       checkbox.addEventListener('change', (event) => setChecked(event.target.checked))
       // no modo leitura, clicar no TEXTO do item também marca/desmarca
@@ -186,7 +201,6 @@ const CheckTaskItem = TaskItem.extend({
 // ser relativo a esse ancestral (vai pro lugar errado / some). Por isso criamos
 // o elemento no <body> e passamos via dragHandleSelector.
 function ensureDragHandle() {
-  if (typeof document === 'undefined') return ''
   let el = document.getElementById('nova-drag-handle')
   if (!el) {
     el = document.createElement('div')
@@ -194,23 +208,27 @@ function ensureDragHandle() {
     el.className = 'drag-handle hide'
     document.body.appendChild(el)
   }
-  return '#nova-drag-handle'
+  return el
 }
 
-// Menu flutuante ao selecionar texto: negrito, itálico, sublinhar e link.
-function BubbleToolbar({ editor }) {
+// Barra ao selecionar texto: negrito, itálico, sublinhar, link e o painel com o resto
+// (held: ele está aberto, então a barra fica onde está).
+function BubbleToolbar({ editor, held }) {
   const { t } = useLang()
   const [box, setBox] = useState(null)
   const [linkMode, setLinkMode] = useState(false)
   const [linkVal, setLinkVal] = useState('')
   const inputRef = useRef(null)
   const barRef = useRef(null)
+  const hold = useRef(held)
+  hold.current = held
   const selecting = useRef(false) // mouse pressionado arrastando a seleção
 
   useEffect(() => {
     if (!editor) return
     let raf = 0
     const compute = () => {
+      if (hold.current) return
       const { state, view } = editor
       const sel = state.selection
       const isText = sel instanceof TextSelection && !sel.empty
@@ -237,7 +255,7 @@ function BubbleToolbar({ editor }) {
     }
     const onBlur = () =>
       setTimeout(() => {
-        if (linkMode) return
+        if (linkMode || hold.current) return
         if (barRef.current && barRef.current.contains(document.activeElement)) return
         if (editor.view.hasFocus()) return
         setBox(null)
@@ -277,20 +295,35 @@ function BubbleToolbar({ editor }) {
     }
   }, [linkMode, editor])
 
+  // centrada na seleção, sem sair da tela
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar || !box) return
+    const half = bar.offsetWidth / 2 + 8
+    bar.style.left = Math.max(half, Math.min(box.left, window.innerWidth - half)) + 'px'
+  })
+
   if (!box) return null
 
   const applyLink = () => {
     const href = linkVal.trim()
     const chain = editor.chain().focus().extendMarkRange('link')
-    if (href) chain.setLink({ href: /^\w+:/.test(href) ? href : 'https://' + href }).run()
+    if (href) chain.setLink({ href: toHref(href) }).run()
     else chain.unsetLink().run()
     setLinkMode(false)
   }
 
-  const btn = (active, onClick, children, title) => (
+  const toggleMore = () => {
+    const { from, to } = editor.state.selection
+    const r = barRef.current.getBoundingClientRect()
+    const { bottom } = editor.view.coordsAtPos(to, -1)
+    window.dispatchEvent(new CustomEvent('nova:block-menu', { detail: { sel: true, from, to, left: r.left, right: r.right, top: r.top, bottom: Math.max(bottom, r.bottom) } }))
+  }
+
+  const btn = (active, onClick, children, title, extra = '') => (
     <button
       type="button"
-      className={'bubble-btn' + (active ? ' on' : '')}
+      className={'bubble-btn ' + extra + (active ? ' on' : '')}
       title={title}
       onMouseDown={(e) => {
         e.preventDefault()
@@ -302,7 +335,7 @@ function BubbleToolbar({ editor }) {
   )
 
   return createPortal(
-    <div ref={barRef} className="bubble-bar" style={{ left: box.left, top: box.top }}>
+    <div ref={barRef} className="bubble-bar" style={{ top: box.top }}>
       {linkMode ? (
         <input
           ref={inputRef}
@@ -323,10 +356,12 @@ function BubbleToolbar({ editor }) {
         />
       ) : (
         <>
-          {btn(editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), <BoldIcon size={16} />, t('editor.bold'))}
-          {btn(editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), <ItalicIcon size={16} />, t('editor.italic'))}
-          {btn(editor.isActive('underline'), () => editor.chain().focus().toggleUnderline().run(), <UnderlineIcon size={16} />, t('editor.underline'))}
-          {btn(editor.isActive('link'), () => setLinkMode(true), <Link2 size={16} />, t('editor.link'))}
+          {FORMATS.map(({ mark, labelKey, Icon, run }) => (
+            <Fragment key={mark}>{btn(editor.isActive(mark), () => run(editor.chain().focus()).run(), <Icon size={16} />, t(labelKey))}</Fragment>
+          ))}
+          {btn(editor.isActive('link'), () => { if (held) toggleMore(); setLinkMode(true) }, <Link2 size={16} />, t('editor.link'))}
+          <span className="bubble-sep" />
+          {btn(held, toggleMore, <><Sparkles size={15} /> {t('editor.edit')} <ChevronDown size={13} /></>, t('editor.editTitle'), 'wide')}
         </>
       )}
     </div>,
@@ -337,9 +372,12 @@ function BubbleToolbar({ editor }) {
 // Editor de texto rico com armazenamento em Markdown.
 // onChange recebe o conteúdo já convertido para markdown.
 // onEditor entrega a instância (para foco a partir do título, etc).
-export default function Editor({ content, onChange, onEditor, editable = true }) {
+export default function Editor({ content, onChange, onEditor, onAskAi, editable = true }) {
   const { t } = useLang()
   const edRef = useRef(null)
+  const [menu, setMenu] = useState(null) // painel de edição aberto (alça ou seleção)
+  const [video, setVideo] = useState(false) // "/vídeo": pedindo o link
+  const [preview, setPreview] = useState(false) // "/link": pedindo o endereço
   const editor = useEditor({
     editable,
     extensions: [
@@ -354,11 +392,12 @@ export default function Editor({ content, onChange, onEditor, editable = true })
         includeChildren: true,
         placeholder: ({ node }) =>
           node.type.name === 'paragraph'
-            ? t('editor.placeholder')
+            ? t(canHold ? 'editor.placeholderHold' : 'editor.placeholder')
             : '',
       }),
       TaskList,
       CheckTaskItem.configure({ nested: true }),
+      PageMention,
       Link.configure({ openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noopener' } }),
       Underline,
       Table.configure({ resizable: true }),
@@ -367,17 +406,20 @@ export default function Editor({ content, onChange, onEditor, editable = true })
       TableCell,
       NovaImage.configure({ inline: false }),
       Reminder,
+      YouTube,
+      LinkPreview,
       ProgressTracker,
       Collapsible,
       TrailingNode,
       AreaDelete,
       BlockSelectionHighlight,
-      GlobalDragHandle.configure({
-        dragHandleWidth: 26,
-        scrollTreshold: 100,
-        dragHandleSelector: ensureDragHandle(),
-      }),
+      HeldRange,
+      AiSlot,
+      FullDivider,
+      BlockDrag.configure({ handle: ensureDragHandle }),
       SlashCommands,
+      Dictation,
+      Find,
       Markdown.configure({ html: true, linkify: true, transformPastedText: true, transformCopiedText: true }),
     ],
     content: content || '',
@@ -391,9 +433,20 @@ export default function Editor({ content, onChange, onEditor, editable = true })
     }
   }, [editor, onEditor])
 
+  useEffect(() => {
+    const on = () => setVideo(true)
+    const onPreview = () => setPreview(true)
+    window.addEventListener('nova:add-video', on)
+    window.addEventListener('nova:add-preview', onPreview)
+    return () => {
+      window.removeEventListener('nova:add-video', on)
+      window.removeEventListener('nova:add-preview', onPreview)
+    }
+  }, [])
+
   // alterna modo leitura (sem teclado) mantendo checkbox clicável
   useEffect(() => {
-    if (editor) editor.setEditable(editable)
+    if (editor) editor.setEditable(editable, false) // só trava/destrava: não é edição
   }, [editor, editable])
 
   // recarrega conteúdo ao trocar de documento
@@ -404,43 +457,28 @@ export default function Editor({ content, onChange, onEditor, editable = true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content, editor])
 
-  // clique rápido no drag handle -> menu do bloco; arraste -> reordena.
-  // também esconde o handle de forma robusta (ele ficava "preso" sobre outras notas).
+  // caixa de seleção ao arrastar a partir de um espaço vazio da página (só com mouse)
+  useEffect(() => {
+    if (!editor || !window.matchMedia('(pointer: fine)').matches) return
+    const page = editor.view.dom.closest('.editor-page') || document.body
+    return marquee(editor, page)
+  }, [editor])
+
+  // esconde o handle de forma robusta (ele ficava "preso" sobre outras notas).
   useEffect(() => {
     if (!editor) return
     const el = document.getElementById('nova-drag-handle')
     if (!el) return
-    let dragged = false
-    const onDragStart = () => { dragged = true }
-    const onDragEnd = () => { setTimeout(() => { dragged = false }, 60) }
-    const onClick = (e) => {
-      if (dragged) return // foi arraste, não clique
-      e.preventDefault()
-      e.stopPropagation()
-      const rect = el.getBoundingClientRect()
-      const info = editor.view.posAtCoords({ left: rect.right + 24, top: rect.top + rect.height / 2 })
-      if (!info) return
-      const size = editor.state.doc.content.size
-      const $pos = editor.state.doc.resolve(Math.max(0, Math.min(info.pos, size)))
-      const blockPos = $pos.depth >= 1 ? $pos.before(1) : info.pos
-      window.dispatchEvent(new CustomEvent('nova:block-menu', { detail: { pos: blockPos, x: rect.left, y: rect.bottom + 4 } }))
-    }
     const onDocMove = (ev) => {
-      if (el.classList.contains('hide')) return
+      if (ev.buttons || el.classList.contains('hide') || el.classList.contains('on')) return
       const ed = editor.view.dom.getBoundingClientRect()
       const h = el.getBoundingClientRect()
       const inEd = ev.clientX >= ed.left - 44 && ev.clientX <= ed.right + 12 && ev.clientY >= ed.top && ev.clientY <= ed.bottom
       const inH = ev.clientX >= h.left - 6 && ev.clientX <= h.right + 6 && ev.clientY >= h.top - 6 && ev.clientY <= h.bottom + 6
       if (!inEd && !inH) el.classList.add('hide')
     }
-    el.addEventListener('dragstart', onDragStart)
-    el.addEventListener('dragend', onDragEnd)
-    el.addEventListener('click', onClick)
     document.addEventListener('mousemove', onDocMove)
     return () => {
-      el.removeEventListener('dragstart', onDragStart)
-      el.removeEventListener('dragend', onDragEnd)
-      el.removeEventListener('click', onClick)
       document.removeEventListener('mousemove', onDocMove)
       el.classList.add('hide') // ao trocar de nota/desmontar, some o handle
     }
@@ -449,8 +487,11 @@ export default function Editor({ content, onChange, onEditor, editable = true })
   return (
     <>
       <EditorContent editor={editor} />
-      {editor && <BubbleToolbar editor={editor} />}
-      {editor && <BlockHandleMenu editor={editor} />}
+      {editor && <BubbleToolbar editor={editor} held={!!menu?.sel} />}
+      {editor && <BlockHandleMenu editor={editor} menu={menu} setMenu={setMenu} onAskAi={onAskAi} />}
+      {editor && editable && <TableControls editor={editor} />}
+      {video && <VideoDialog onCancel={() => { setVideo(false); editor?.commands.focus() }} onDone={async (url) => { const ok = await insertVideo(editor, url); if (ok) setVideo(false); return ok }} />}
+      {preview && <PreviewDialog onCancel={() => { setPreview(false); editor?.commands.focus() }} onDone={async (url) => { const ok = await insertPreview(editor, url); if (ok) setPreview(false); return ok }} />}
     </>
   )
 }

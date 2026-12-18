@@ -1,0 +1,32 @@
+/* Cartão de link na nota: título, descrição, site e a imagem da página; abre em outra aba */
+.link-card { margin: 10px 0; }
+.link-open {
+  display: flex; align-items: stretch; gap: 14px; width: 100%; max-width: 620px; min-height: 92px;
+  padding: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  background: var(--surface); color: inherit; text-align: left; cursor: pointer; font: inherit;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.link-open:hover { border-color: var(--accent-dim); background: var(--surface-hover); }
+.link-open:active { transform: scale(.99); }
+.link-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.link-card.selected .link-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.link-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 0 11px 15px; }
+.link-meta:last-child { padding-right: 15px; }
+.link-title {
+  font-weight: 600; line-height: 1.3; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.link-desc {
+  font-size: .88em; line-height: 1.4; color: var(--text-dim);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.link-host { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: .78em; color: var(--text-faint); min-width: 0; }
+.link-host img { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.link-host svg { flex: none; }
+.link-host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-thumb { flex: 0 0 auto; width: 200px; background: var(--surface-hover); }
+.link-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 520px) {
+  .link-thumb { width: 104px; }
+  .link-meta { padding: 10px 0 10px 12px; }
+}
